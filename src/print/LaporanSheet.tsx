@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Peran, Sekolah } from '../lib/types';
 import { angka, tanggal } from '../lib/format';
-import { Kop, TtdRow, ttdDokumen } from './Kop';
+import { Kop, TtdRow, ttdDokumen, type TtdItem } from './Kop';
 
 export type TipeKol = 'teks' | 'rp' | 'n';
 export interface Kol { h: string; t?: TipeKol; w?: string }
@@ -18,6 +18,12 @@ export interface LapData {
   catatan?: string;
   /** konten tambahan (mis. grafik) di atas tabel, hanya untuk tampilan cetak */
   ekstra?: ReactNode;
+  /** ukuran A5 (lebar 128 mm, kop kecil) */
+  kecil?: boolean;
+  /** baris tabel rapat (muat lebih banyak transaksi per halaman) */
+  rapat?: boolean;
+  /** kolom tanda tangan pengganti bawaan */
+  ttd?: TtdItem[];
 }
 
 function fmt(v: Nilai, t?: TipeKol): string {
@@ -28,8 +34,8 @@ function fmt(v: Nilai, t?: TipeKol): string {
 
 export function LaporanSheet({ d, sekolah, petugas, peran }: { d: LapData; sekolah: Sekolah; petugas?: string | null; peran?: Peran | null }) {
   return (
-    <div className="sheet" style={{ width: d.landscape ? '277mm' : '190mm', padding: 0 }}>
-      <Kop sekolah={sekolah} />
+    <div className={'sheet' + (d.kecil ? ' lap-kecil' : '') + (d.rapat ? ' lap-rapat' : '')} style={{ width: d.kecil ? '128mm' : d.landscape ? '277mm' : '190mm', padding: 0 }}>
+      <Kop sekolah={sekolah} kecil={d.kecil} />
       <div className="doc-title">{d.judul}</div>
       <div className="doc-sub">{d.sub}</div>
       {d.ringkasan?.length ? (
@@ -69,7 +75,7 @@ export function LaporanSheet({ d, sekolah, petugas, peran }: { d: LapData; sekol
       <TtdRow
         kota={sekolah.kota}
         tanggal={tanggal(new Date())}
-        items={ttdDokumen(sekolah, petugas, 'Petugas', peran)}
+        items={d.ttd || ttdDokumen(sekolah, petugas, 'Petugas', peran)}
       />
     </div>
   );

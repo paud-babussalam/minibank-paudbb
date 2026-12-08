@@ -104,3 +104,14 @@ table.ptable { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
 .slip-head img { width: 9mm; height: 9mm; object-fit: contain; }
 .slip-potong { font-size: 6pt; color: #64748b; border-top: 0.3mm dashed #64748b; text-align: center; padding-top: 0.6mm; margin-top: 1mm; }
 .slip-bawah { padding-top: 0.8mm; border-left: 1.5mm solid #f0a124; padding-left: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.lap-kecil .ptable { font-size: 7.5pt; }
+.lap-kecil .ptable th, .lap-kecil .ptable td { padding: 1mm 1.4mm; }
+.lap-kecil .doc-title { font-size: 11pt; }
+.lap-kecil .ttd-row { font-size: 8pt; }
+.lap-rapat .ptable th, .lap-rapat .ptable td { padding: 0.55mm 1.5mm; font-size: 8pt; line-height: 1.25; }
+.lap-rapat .doc-sub { margin-bottom: 2.5mm; }
+.lap-rapat .ttd-row { margin-top: 3mm; }
+.lap-rapat .ttd-space { height: 13mm; }
+.lap-rapat .ptable tr { break-inside: avoid; }
+.lap-rapat .ttd-row { break-inside: avoid; }

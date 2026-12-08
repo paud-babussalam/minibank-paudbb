@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { ambilSemua, getKelas, getTahunAjaran, rpc } from '../lib/api';
 import { useData } from '../lib/useData';
 import { useAuth } from '../lib/auth';
-import { rupiah, angka, tanggal, tanggalWaktu, isoDate, awalBulan, akhirBulan, tambahHari, bulanTahun, errMsg, BULAN } from '../lib/format';
-import { JENIS_LABEL, STATUS_NASABAH_LABEL, type Nasabah, type Transaksi } from '../lib/types';
+import { rupiah, angka, tanggal, tanggalWaktu, isoDate, awalBulan, akhirBulan, tambahHari, bulanTahun, errMsg, BULAN, terbilang } from '../lib/format';
+import { JENIS_LABEL, STATUS_NASABAH_LABEL, type Nasabah, type Sekolah, type Transaksi } from '../lib/types';
 import { unduhXlsx, type Cell } from '../lib/xlsx';
 import { cetak } from '../lib/print';
 import { toast } from '../lib/toast';
@@ -14,12 +14,13 @@ import { BarChart } from '../components/charts';
 import { LaporanSheet, type LapData } from '../print/LaporanSheet';
 import { Icon, type IconName } from '../components/Icon';
 
-type Jenis = 'harian' | 'kas' | 'mutasi' | 'rekap_kelas' | 'rekap_nasabah' | 'periode' | 'penarikan' | 'nasabah' | 'petugas' | 'tahunan' | 'rekonsiliasi';
+type Jenis = 'harian' | 'kas' | 'mutasi' | 'koran_kelas' | 'rekap_kelas' | 'rekap_nasabah' | 'periode' | 'penarikan' | 'nasabah' | 'petugas' | 'tahunan' | 'rekonsiliasi';
 
 const DAFTAR: { v: Jenis; label: string; icon: IconName; desc: string }[] = [
   { v: 'harian', label: 'Transaksi Harian', icon: 'calendar', desc: 'Setoran & penarikan pada satu tanggal' },
   { v: 'kas', label: 'Buku Kas Debit–Kredit', icon: 'book', desc: 'Saldo awal, debit, kredit, saldo akhir per hari' },
   { v: 'mutasi', label: 'Rekening Koran', icon: 'user', desc: 'Mutasi satu nasabah' },
+  { v: 'koran_kelas', label: 'Rekening Koran per Kelas', icon: 'users', desc: 'Satu halaman per siswa, untuk dibagikan ke wali' },
   { v: 'rekap_kelas', label: 'Rekap Saldo per Kelas', icon: 'school', desc: 'Jumlah nasabah & saldo tiap kelas' },
   { v: 'rekap_nasabah', label: 'Rekap Saldo Nasabah', icon: 'users', desc: 'Saldo awal, setor, tarik, saldo akhir per siswa' },
   { v: 'periode', label: 'Bulanan / Tahunan', icon: 'chart', desc: 'Ringkasan per hari (bulanan) atau per bulan (tahunan)' },
@@ -41,14 +42,62 @@ interface Filter {
   bulan: string;
   tahunAjaran: string;
   nasabah: Nasabah | null;
+  ukuran: 'A4' | 'A5';
 }
 
 const sumBy = <T,>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + (Number(f(x)) || 0), 0);
+
+interface RekapSiswa { rekening_id: string; nama: string; nis: string | null; kelas_nama: string | null; no_rekening: string; nama_wali: string | null; saldo_awal: number; setor: number; tarik: number; saldo_akhir: number }
+interface TrxKoran { rekening_id: string; tanggal: string; no_bukti: string; jenis: keyof typeof JENIS_LABEL; keterangan: string | null; debit: number; kredit: number; saldo_setelah: number }
+
+/** Rekening koran semua siswa satu kelas: satu LapData per siswa. */
+async function buatKoranKelas(f: Filter, kelasNama: string, sek: Sekolah): Promise<LapData[]> {
+  if (!f.kelas) throw new Error('Pilih kelas terlebih dahulu.');
+  const siswa = await rpc<RekapSiswa[]>('fn_rekap_nasabah', { p_dari: f.dari, p_sampai: f.sampai, p_kelas: f.kelas, p_status: f.status || null });
+  const ids = siswa.map((x) => x.rekening_id);
+  const trx: TrxKoran[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const part = ids.slice(i, i + 100);
+    trx.push(...(await ambilSemua<TrxKoran>((a, b) => supabase.from('transaksi').select('rekening_id,tanggal,no_bukti,jenis,keterangan,debit,kredit,saldo_setelah').eq('status', 'sukses').in('rekening_id', part).gte('tanggal', f.dari).lte('tanggal', f.sampai).order('waktu').order('urut').range(a, b))));
+  }
+  const per = new Map<string, TrxKoran[]>();
+  for (const t of trx) per.set(t.rekening_id, [...(per.get(t.rekening_id) || []), t]);
+  const kecil = f.ukuran === 'A5';
+  return siswa.map((x) => {
+    const rows = per.get(x.rekening_id) || [];
+    const awal = Number(x.saldo_awal), k = Number(x.setor), d = Number(x.tarik);
+    const baris = rows.map((r, i) => kecil
+      ? [i + 1, tanggal(r.tanggal), r.keterangan || JENIS_LABEL[r.jenis], Number(r.debit) || null, Number(r.kredit) || null, Number(r.saldo_setelah)]
+      : [i + 1, tanggal(r.tanggal), r.no_bukti, r.keterangan || JENIS_LABEL[r.jenis], Number(r.debit) || null, Number(r.kredit) || null, Number(r.saldo_setelah)]);
+    const kosong = kecil ? ['', tanggal(f.dari), 'Saldo awal', null, null, awal] : ['', tanggal(f.dari), '', 'Saldo awal', null, null, awal];
+    return {
+      judul: 'Rekening Koran Tabungan',
+      sub: `${x.nama} · ${x.no_rekening} · ${x.kelas_nama || kelasNama || '-'} · ${tanggal(f.dari)} s.d. ${tanggal(f.sampai)}`,
+      kol: kecil
+        ? [{ h: 'No', w: '6mm' }, { h: 'Tanggal' }, { h: 'Keterangan' }, { h: 'Debit', t: 'rp' }, { h: 'Kredit', t: 'rp' }, { h: 'Saldo', t: 'rp' }]
+        : [{ h: 'No', w: '8mm' }, { h: 'Tanggal' }, { h: 'No. Bukti' }, { h: 'Keterangan' }, { h: 'Debit', t: 'rp' }, { h: 'Kredit', t: 'rp' }, { h: 'Saldo', t: 'rp' }],
+      rows: [kosong, ...baris],
+      footer: kecil ? ['', '', 'JUMLAH / SALDO AKHIR', d, k, Number(x.saldo_akhir)] : ['', '', '', 'JUMLAH / SALDO AKHIR', d, k, Number(x.saldo_akhir)],
+      ringkasan: [
+        { label: 'Saldo awal', value: rupiah(awal) },
+        { label: 'Setoran', value: rupiah(k) },
+        { label: 'Penarikan', value: rupiah(d) },
+        { label: 'Saldo akhir', value: rupiah(x.saldo_akhir) },
+      ],
+      catatan: `Terbilang saldo akhir: ${terbilang(Number(x.saldo_akhir))}`,
+      kecil,
+      rapat: true,
+      ttd: [{ jabatan: 'Wali Murid (penerima)', nama: x.nama_wali }, { jabatan: 'Kepala Sekolah', nama: sek.kepsek, nip: sek.nip_kepsek, ttdUrl: sek.ttd_kepsek_url }],
+    } as LapData;
+  });
+}
 
 async function buat(j: Jenis, f: Filter, kelasNama: string): Promise<LapData> {
   const kelasLbl = f.kelas ? ` · Kelas ${kelasNama}` : '';
   const periode = `Periode ${tanggal(f.dari)} s.d. ${tanggal(f.sampai)}${kelasLbl}`;
   switch (j) {
+    case 'koran_kelas':
+      throw new Error('Gunakan buatKoranKelas');
     case 'harian': {
       let b = supabase.from('v_transaksi').select('*').eq('tanggal', f.tanggal).eq('status', 'sukses');
       if (f.kelas) b = b.eq('kelas_id', f.kelas);
@@ -243,8 +292,9 @@ export function LaporanPage() {
   const today = isoDate();
   const [f, setF] = useState<Filter>({
     dari: awalBulan(), sampai: today, tanggal: today, kelas: '', status: '', satuan: 'bulan',
-    tahun: today.slice(0, 4), bulan: today.slice(0, 7), tahunAjaran: '', nasabah: null,
+    tahun: today.slice(0, 4), bulan: today.slice(0, 7), tahunAjaran: '', nasabah: null, ukuran: 'A4',
   });
+  const [koran, setKoran] = useState<LapData[] | null>(null);
   const [data, setData] = useState<LapData | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -256,33 +306,67 @@ export function LaporanPage() {
   const set = <K extends keyof Filter>(k: K) => (v: Filter[K]) => setF((s) => ({ ...s, [k]: v }));
   const kelasNama = kelas.data?.find((k) => k.id === f.kelas)?.nama || '';
 
+  const reqRef = useRef(0);
   const tampilkan = async () => {
+    const id = ++reqRef.current;
     setErr(null);
     setLoading(true);
     try {
-      setData(await buat(jenis, f, kelasNama));
+      if (jenis === 'koran_kelas') {
+        const list = await buatKoranKelas(f, kelasNama, sekolah);
+        if (id !== reqRef.current) return;
+        setKoran(list);
+        setData(list[0] || null);
+        if (!list.length) setErr('Tidak ada siswa di kelas ini.');
+      } else {
+        const d = await buat(jenis, f, kelasNama);
+        if (id !== reqRef.current) return;
+        setKoran(null);
+        setData(d);
+      }
     } catch (e) {
+      if (id !== reqRef.current) return;
       setErr(errMsg(e));
       setData(null);
+      setKoran(null);
     } finally {
-      setLoading(false);
+      if (id === reqRef.current) setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (jenis !== 'mutasi' || f.nasabah) void tampilkan();
-    else setData(null);
+    if ((jenis !== 'mutasi' || f.nasabah) && (jenis !== 'koran_kelas' || f.kelas)) void tampilkan();
+    else { reqRef.current++; setLoading(false); setData(null); setKoran(null); setErr(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jenis, f]);
 
   const doCetak = () => {
     if (!data) return;
+    if (jenis === 'koran_kelas' && koran) {
+      void cetak(
+        <>{koran.map((d, i) => <div key={i} className={i < koran.length - 1 ? 'page-break' : ''}><LaporanSheet d={d} sekolah={sekolah} petugas={profile?.nama} peran={profile?.peran} /></div>)}</>,
+        { size: f.ukuran, margin: '10mm', title: `Rekening-Koran-${kelasNama}` },
+      );
+      return;
+    }
     void cetak(<LaporanSheet d={data} sekolah={sekolah} petugas={profile?.nama} peran={profile?.peran} />, { size: data.landscape ? 'A4 landscape' : 'A4', title: data.judul });
   };
 
   const doExcel = () => {
     if (!data) return;
     const toCell = (v: unknown): Cell => (typeof v === 'number' ? v : v === null || v === undefined ? '' : String(v));
+    if (jenis === 'koran_kelas' && koran) {
+      const dipakai = new Set<string>();
+      unduhXlsx(`Rekening-Koran-${kelasNama}-${isoDate()}`, koran.map((d) => {
+        let nm = d.sub.split(' · ')[0].replace(/[\\/?*[\]:]/g, '').slice(0, 28) || 'Siswa';
+        let k = 2;
+        while (dipakai.has(nm)) nm = nm.slice(0, 25) + ' ' + k++;
+        dipakai.add(nm);
+        return { name: nm, title: [sekolah.nama.toUpperCase(), d.judul.toUpperCase(), d.sub], header: d.kol.map((c) => c.h), rows: d.rows.map((r) => r.map(toCell)), footer: d.footer?.map(toCell) };
+      }));
+      toast.success(`File Excel diunduh (${koran.length} sheet, satu per siswa)`);
+      return;
+    }
     unduhXlsx(`${data.judul}-${isoDate()}`, [{
       name: data.judul.slice(0, 31),
       title: [sekolah.nama.toUpperCase(), data.judul.toUpperCase(), data.sub],
@@ -293,8 +377,8 @@ export function LaporanPage() {
     toast.success('File Excel diunduh');
   };
 
-  const pakaiPeriode = ['kas', 'mutasi', 'rekap_kelas', 'rekap_nasabah', 'penarikan', 'nasabah', 'petugas', 'rekonsiliasi'].includes(jenis);
-  const pakaiKelas = ['harian', 'kas', 'rekap_nasabah', 'penarikan', 'nasabah'].includes(jenis);
+  const pakaiPeriode = ['kas', 'mutasi', 'koran_kelas', 'rekap_kelas', 'rekap_nasabah', 'penarikan', 'nasabah', 'petugas', 'rekonsiliasi'].includes(jenis);
+  const pakaiKelas = ['harian', 'kas', 'koran_kelas', 'rekap_nasabah', 'penarikan', 'nasabah'].includes(jenis);
 
   return (
     <>
@@ -333,7 +417,10 @@ export function LaporanPage() {
                 </>
               ) : null}
               {pakaiKelas ? <Field label="Kelas"><Select value={f.kelas} onChange={set('kelas')} placeholder="Semua kelas" options={(kelas.data || []).map((k) => ({ value: k.id, label: k.nama }))} /></Field> : null}
-              {jenis === 'rekap_nasabah' || jenis === 'nasabah' ? (
+              {jenis === 'koran_kelas' ? (
+                <Field label="Ukuran kertas"><Select value={f.ukuran} onChange={(v) => set('ukuran')(v as Filter['ukuran'])} options={[{ value: 'A4', label: 'A4 (lengkap)' }, { value: 'A5', label: 'A5 (hemat kertas)' }]} id="lap-ukuran" /></Field>
+              ) : null}
+              {jenis === 'rekap_nasabah' || jenis === 'nasabah' || jenis === 'koran_kelas' ? (
                 <Field label="Status nasabah"><Select value={f.status} onChange={set('status')} placeholder="Semua status" options={Object.entries(STATUS_NASABAH_LABEL).map(([v, l]) => ({ value: v, label: l }))} /></Field>
               ) : null}
               {jenis === 'periode' ? (
@@ -364,14 +451,18 @@ export function LaporanPage() {
           </Card>
           {err ? <Alert tone="error">{err}</Alert> : null}
           {loading ? <Loading /> : null}
+          {!loading && koran && koran.length ? (
+            <Alert tone="info"><b>{koran.length} siswa</b> · {koran.reduce((a, d) => a + d.rows.length - 1, 0)} transaksi. Pratinjau menampilkan siswa pertama; saat dicetak setiap siswa mendapat halaman sendiri dengan kolom tanda tangan wali sebagai bukti terima. Ekspor Excel menghasilkan satu sheet per siswa.</Alert>
+          ) : null}
           {!loading && data ? (
             <div className="print-preview" id="lap-preview">
-              <div className="sheet" style={{ width: data.landscape ? '297mm' : '210mm', padding: '10mm', minHeight: '120mm' }}>
+              <div className="sheet" style={{ width: data.kecil ? '148mm' : data.landscape ? '297mm' : '210mm', padding: '10mm', minHeight: '120mm' }}>
                 <LaporanSheet d={data} sekolah={sekolah} petugas={profile?.nama} peran={profile?.peran} />
               </div>
             </div>
           ) : null}
           {!loading && !data && jenis === 'mutasi' ? <Alert tone="info">Pilih nasabah untuk menampilkan rekening koran.</Alert> : null}
+          {!loading && !data && jenis === 'koran_kelas' && !f.kelas ? <Alert tone="info">Pilih kelas untuk menyiapkan rekening koran semua siswanya.</Alert> : null}
         </div>
       </div>
     </>
