@@ -131,3 +131,4 @@ table.ptable { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
 .ka5-bawah { display: flex; justify-content: space-between; gap: 6mm; margin-top: 2mm; font-size: 9.5pt; }
 .kuitansi-a5 .ttd-row { margin-top: 4mm; }
 .kuitansi-a5 .ttd-space { height: 14mm; }
+.ka5-potongan { display: flex; justify-content: space-between; font-size: 10pt; margin-bottom: 1mm; }

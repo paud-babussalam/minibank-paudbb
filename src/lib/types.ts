@@ -52,6 +52,10 @@ export interface Fitur {
   kartu: boolean;
   amplop: boolean;
   bendahara: boolean;
+  /** potongan jasa pengelola saat penarikan */
+  potongan: boolean;
+  /** pembagian tabungan akhir tahun (penarikan massal) */
+  pembagian: boolean;
 }
 
 export interface Pengaturan {
@@ -80,6 +84,9 @@ export interface Pengaturan {
   mode_buku: 'tulis' | 'cetak';
   /** tema warna bawaan sekolah (tiap perangkat boleh memilih sendiri) */
   tema: string;
+  /** persen potongan jasa pengelola tiap penarikan (mis. 2.5) */
+  potongan_persen: number;
+  potongan_nama: string;
   kota: string;
   url_portal: string;
   /** baris 1 kop surat */
@@ -191,6 +198,7 @@ export interface Transaksi {
   no_rekening: string;
   kelas_nama: string | null;
   kelas_id: string | null;
+  potongan?: number;
 }
 
 /** Hasil RPC transaksi (untuk kuitansi) */
@@ -213,4 +221,6 @@ export interface HasilTransaksi {
   hp_wali: string | null;
   rekening_id?: string;
   nasabah_id?: string;
+  potongan?: number;
+  diterima?: number;
 }

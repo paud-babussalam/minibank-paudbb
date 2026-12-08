@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc, urlPrivat } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { rupiah, terbilang, errMsg, tanggalWaktu, isoDate, tambahHari, tanggal as fmtTanggal, tglTerimaTersimpan, simpanTglTerima } from '../lib/format';
+import { rupiah, terbilang, errMsg, tanggalWaktu, isoDate, tambahHari, tanggal as fmtTanggal, tglTerimaTersimpan, simpanTglTerima, hitungPotongan, fmtPersen } from '../lib/format';
 import { cekSebelumSetor } from '../lib/cekSetoran';
 import { toast } from '../lib/toast';
 import { JENIS_LABEL, type HasilTransaksi, type JenisTrx, type Nasabah } from '../lib/types';
@@ -109,11 +109,13 @@ export function FormTransaksi({ nasabah, mode, onMode, onDone, onBaru, showMutas
 
   if (hasil) {
     const masuk = Number(hasil.kredit) > 0;
+    const pot = Number(hasil.potongan || 0);
+    const infoPot = !masuk && pot > 0 ? `\nUang diterima: *${rupiah(Number(hasil.debit) - pot)}* (${p.potongan_nama.toLowerCase()} ${fmtPersen(p.potongan_persen)}: ${rupiah(pot)}).` : '';
     const pesanWa = (
       `Assalamu'alaikum ${nasabah.nama_wali || 'Bapak/Ibu'},\n` +
         (hasil.status === 'menunggu'
           ? `Pengajuan penarikan tabungan ananda *${hasil.nasabah_nama}* sebesar *${rupiah(hasil.debit)}* sedang menunggu persetujuan.`
-          : `Telah diterima ${masuk ? 'setoran' : 'penarikan'} tabungan ananda *${hasil.nasabah_nama}* sebesar *${rupiah(masuk ? hasil.kredit : hasil.debit)}* (${hasil.no_bukti}).\nSaldo saat ini: *${rupiah(hasil.saldo_setelah)}*.`) +
+          : `Telah diterima ${masuk ? 'setoran' : 'penarikan'} tabungan ananda *${hasil.nasabah_nama}* sebesar *${rupiah(masuk ? hasil.kredit : hasil.debit)}* (${hasil.no_bukti}).${infoPot}\nSaldo saat ini: *${rupiah(hasil.saldo_setelah)}*.`) +
         `\n\n${sekolah.nama}`
     );
     return (
@@ -128,7 +130,11 @@ export function FormTransaksi({ nasabah, mode, onMode, onDone, onBaru, showMutas
         <div className="grid grid-2">
           <div className="card stat">
             <div className={'stat-ico ' + (masuk ? 'tone-green' : 'tone-red')}><Icon name={masuk ? 'in' : 'out'} /></div>
-            <div><div className="stat-label">{masuk ? 'Setoran' : 'Penarikan'}</div><div className="stat-value">{rupiah(masuk ? hasil.kredit : hasil.debit)}</div></div>
+            <div>
+              <div className="stat-label">{masuk ? 'Setoran' : 'Penarikan'}</div>
+              <div className="stat-value">{rupiah(masuk ? hasil.kredit : hasil.debit)}</div>
+              {!masuk && pot > 0 ? <div className="small" id="hasil-diterima">Diterima wali <b>{rupiah(Number(hasil.debit) - pot)}</b> · {p.potongan_nama.toLowerCase()} {rupiah(pot)}</div> : null}
+            </div>
           </div>
           <div className="card stat">
             <div className="stat-ico tone-primary"><Icon name="wallet" /></div>
@@ -148,6 +154,7 @@ export function FormTransaksi({ nasabah, mode, onMode, onDone, onBaru, showMutas
     );
   }
 
+  const potPrev = mode === 'tarik' ? hitungPotongan(nominal, p.potongan_persen, p.fitur.potongan) : 0;
   const bisa = nasabah.status_rekening === 'aktif' && (mode === 'tarik' || nasabah.status === 'aktif');
   return (
     <div className="stack">
@@ -175,6 +182,13 @@ export function FormTransaksi({ nasabah, mode, onMode, onDone, onBaru, showMutas
             <Field label="Tanggal uang diterima" hint={tgl !== hariIni ? 'Setoran dicatat untuk tanggal ini (uang dititipkan sebelumnya).' : 'Ubah bila uang dititipkan pada hari sebelumnya.'}>
               <Input type="date" value={tgl} onChange={(v) => setTgl(v || hariIni)} min={tambahHari(hariIni, -p.maks_hari_mundur)} max={hariIni} id="tgl-terima" />
             </Field>
+          ) : null}
+          {mode === 'tarik' && potPrev > 0 ? (
+            <div className="potongan-info" id="info-potongan">
+              <div className="row between"><span>Saldo berkurang</span><b>{rupiah(nominal)}</b></div>
+              <div className="row between"><span>{p.potongan_nama} {fmtPersen(p.potongan_persen)}</span><b>− {rupiah(potPrev)}</b></div>
+              <div className="row between potongan-terima"><span>Uang diterima wali</span><b>{rupiah(nominal - potPrev)}</b></div>
+            </div>
           ) : null}
           {mode === 'tarik' && p.fitur.persetujuan && p.batas_tarik_persetujuan > 0 && nominal > p.batas_tarik_persetujuan ? (
             <Alert tone="info">Penarikan di atas {rupiah(p.batas_tarik_persetujuan)} memerlukan persetujuan Kepala Sekolah.</Alert>

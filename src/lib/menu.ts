@@ -37,6 +37,7 @@ export const MENU: MenuGroup[] = [
       { path: '/kolektif', label: 'Setoran Kolektif', icon: 'layers', roles: OPS, utama: true },
       { path: '/riwayat', label: 'Riwayat Transaksi', icon: 'history', roles: ALL, utama: true },
       { path: '/persetujuan', label: 'Persetujuan Penarikan', icon: 'checkCircle', roles: ALL, badgeKey: 'persetujuan', fitur: 'persetujuan' },
+      { path: '/pembagian', label: 'Pembagian Akhir Tahun', icon: 'out', roles: ['super_admin'], fitur: 'pembagian' },
     ],
   },
   {

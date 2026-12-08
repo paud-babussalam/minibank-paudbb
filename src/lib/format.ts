@@ -190,3 +190,13 @@ export function errMsg(e: unknown): string {
   const o = e as { message?: string; error_description?: string };
   return o.message || o.error_description || 'Terjadi kesalahan';
 }
+
+/** Potongan jasa pengelola untuk penarikan: dibulatkan ke ratusan terdekat (sama dengan server) */
+export function hitungPotongan(nominal: number, persen: number, aktif: boolean): number {
+  if (!aktif || !persen || nominal <= 0) return 0;
+  return Math.min(nominal, Math.round((nominal * persen) / 100 / 100) * 100);
+}
+
+export function fmtPersen(p: number): string {
+  return String(Math.round(p * 100) / 100).replace('.', ',') + '%';
+}

@@ -4,7 +4,7 @@ import { rupiah, tanggalWaktu, terbilang } from '../lib/format';
 import { cetak } from '../lib/print';
 import { logoSekolah } from '../lib/logo';
 import { barisKop, Kop, TtdRow } from './Kop';
-import { tanggal } from '../lib/format';
+import { fmtPersen, tanggal } from '../lib/format';
 
 function Isi({ t, sekolah }: { t: HasilTransaksi; sekolah: Sekolah }) {
   const k = barisKop(sekolah);
@@ -29,7 +29,13 @@ function Isi({ t, sekolah }: { t: HasilTransaksi; sekolah: Sekolah }) {
       {t.kelas_nama ? <div className="s-row"><span>Kelas</span><span>{t.kelas_nama}</span></div> : null}
       <div className="s-line" />
       <div className="s-row s-big"><span>{masuk ? 'SETOR' : 'TARIK'}</span><span>{rupiah(nominal)}</span></div>
-      <div style={{ fontStyle: 'italic' }}>({terbilang(nominal)})</div>
+      {!masuk && Number(t.potongan || 0) > 0 ? (
+        <>
+          <div className="s-row"><span>{namaPotongan(sekolah)}</span><span>- {rupiah(Number(t.potongan))}</span></div>
+          <div className="s-row bold"><span>DITERIMA</span><span>{rupiah(nominal - Number(t.potongan))}</span></div>
+        </>
+      ) : null}
+      <div style={{ fontStyle: 'italic' }}>({terbilang(!masuk && Number(t.potongan || 0) > 0 ? nominal - Number(t.potongan) : nominal)})</div>
       {t.status === 'sukses' ? <div className="s-row"><span>Saldo akhir</span><span className="bold">{rupiah(t.saldo_setelah)}</span></div> : <div className="bold">Status: MENUNGGU PERSETUJUAN</div>}
       {t.keterangan ? <div>Ket: {t.keterangan}</div> : null}
       <div className="s-line" />
@@ -38,6 +44,11 @@ function Isi({ t, sekolah }: { t: HasilTransaksi; sekolah: Sekolah }) {
       <div className="s-center">— simpan bukti ini —</div>
     </>
   );
+}
+
+/** Nama potongan + persen, mis. "Jasa pengelola 2,5%" */
+function namaPotongan(s: Sekolah): string {
+  return `${s.pengaturan.potongan_nama || 'Jasa pengelola'} ${fmtPersen(s.pengaturan.potongan_persen || 0)}`;
 }
 
 /** Kuitansi resmi setengah A4 (A5 mendatar) untuk printer biasa: kop surat + tanda tangan */
@@ -60,7 +71,13 @@ function KuitansiA5({ t, sekolah }: { t: HasilTransaksi; sekolah: Sekolah }) {
         <span>{masuk ? 'Jumlah setoran' : 'Jumlah penarikan'}</span>
         <b>{rupiah(nominal)}</b>
       </div>
-      <div className="ka5-terbilang">Terbilang: <i>{terbilang(nominal)}</i></div>
+      {!masuk && Number(t.potongan || 0) > 0 ? (
+        <div className="ka5-potongan">
+          <span>{namaPotongan(sekolah)}: <b>− {rupiah(Number(t.potongan))}</b></span>
+          <span>Uang diterima: <b>{rupiah(nominal - Number(t.potongan))}</b></span>
+        </div>
+      ) : null}
+      <div className="ka5-terbilang">Terbilang{!masuk && Number(t.potongan || 0) > 0 ? ' (uang diterima)' : ''}: <i>{terbilang(!masuk && Number(t.potongan || 0) > 0 ? nominal - Number(t.potongan) : nominal)}</i></div>
       <div className="ka5-bawah">
         <span>{t.status === 'sukses' ? <>Saldo setelah transaksi: <b>{rupiah(t.saldo_setelah)}</b></> : <b>Status: menunggu persetujuan</b>}</span>
         {t.keterangan ? <span>Ket: {t.keterangan}</span> : null}

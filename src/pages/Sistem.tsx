@@ -4,7 +4,7 @@ import { ambilSemua, acak, getTahunAktif, perkecilGambar, rpc, run, runCount, un
 import { useData } from '../lib/useData';
 import { useAuth, mergePengaturan } from '../lib/auth';
 import { useLocation } from '../lib/router';
-import { rupiah, tanggal, tanggalWaktu, errMsg, isoDate, angka, getZona } from '../lib/format';
+import { rupiah, tanggal, tanggalWaktu, errMsg, isoDate, angka, getZona, hitungPotongan } from '../lib/format';
 import { toast } from '../lib/toast';
 import { PERAN_LABEL, type Fitur, type Pengaturan, type Peran, type Profile, type Sekolah } from '../lib/types';
 import { unduh, unduhXlsx, type Cell } from '../lib/xlsx';
@@ -83,6 +83,7 @@ export function PengaturanPage() {
   const [s, setS] = useState<SekolahForm>(sekolah);
   const [p, setP] = useState<Pengaturan>(sekolah.pengaturan);
   const [nominalTxt, setNominalTxt] = useState(sekolah.pengaturan.nominal_cepat.join(', '));
+  const [persenTxt, setPersenTxt] = useState(String(sekolah.pengaturan.potongan_persen ?? 0).replace('.', ','));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -184,6 +185,10 @@ export function PengaturanPage() {
           <div className="form-grid">
             <Field label="Batas penarikan tanpa persetujuan" hint="Penarikan di atas nilai ini wajib disetujui Kepala Sekolah. 0 = tanpa batas."><MoneyInput value={p.batas_tarik_persetujuan} onChange={(v) => setPg('batas_tarik_persetujuan', v)} big={false} id="set-batas" /></Field>
             <Field label="Saldo minimal mengendap" hint="Saldo yang harus tersisa setelah penarikan."><MoneyInput value={p.saldo_minimal} onChange={(v) => setPg('saldo_minimal', v)} big={false} /></Field>
+            <Field label="Potongan tiap penarikan (%)" hint={p.fitur.potongan ? `Contoh: tarik Rp 100.000 → diterima ${rupiah(100000 - hitungPotongan(100000, p.potongan_persen, true))}. Dibulatkan ke ratusan.` : 'Nyalakan "Potongan jasa pengelola" di tab Fitur agar berlaku.'}>
+              <Input value={persenTxt} onChange={(v) => { setPersenTxt(v.replace(/[^0-9.,]/g, '')); const n = parseFloat(v.replace(',', '.').replace(/[^0-9.]/g, '')); setPg('potongan_persen', Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0); }} inputMode="decimal" id="set-potongan" />
+            </Field>
+            <Field label="Nama potongan" hint="Tampil di kuitansi, struk & laporan"><Input value={p.potongan_nama} onChange={(v) => setPg('potongan_nama', v)} maxLength={40} id="set-potongan-nama" /></Field>
             <Field label="Tombol nominal cepat" hint="Pisahkan dengan koma"><Input value={nominalTxt} onChange={setNominalTxt} /></Field>
             <Field label="Prefix nomor rekening" hint="Contoh hasil: BSL-2026-TKA-0001"><Input value={p.prefix_rekening} onChange={(v) => setPg('prefix_rekening', v.toUpperCase())} maxLength={6} /></Field>
             <Field label="Zona waktu" hint={`Aktif: ${getZona()}`}>
@@ -268,6 +273,8 @@ const DAFTAR_FITUR: { grup: string; items: { k: keyof Fitur; label: string; desc
     grup: 'Pengawasan',
     items: [
       { k: 'persetujuan', label: 'Persetujuan penarikan besar', desc: 'Penarikan di atas batas harus disetujui Kepala Sekolah.' },
+      { k: 'potongan', label: 'Potongan jasa pengelola', desc: 'Setiap penarikan & pembagian dipotong persen tertentu (atur di tab Transaksi). Uang diterima wali = penarikan − potongan.' },
+      { k: 'pembagian', label: 'Pembagian tabungan akhir tahun', desc: 'Tarik saldo banyak siswa sekaligus + daftar tanda terima (khusus Super Admin).' },
       { k: 'rekap_wa', label: 'Rekap WhatsApp untuk wali', desc: 'Kirim rekap setoran mingguan ke grup kelas / tiap wali.' },
       { k: 'bendahara', label: 'Ada bendahara', desc: 'Menampilkan kolom tanda tangan Bendahara di laporan & berita acara. Matikan bila hanya Guru + Kepala Sekolah.' },
     ],

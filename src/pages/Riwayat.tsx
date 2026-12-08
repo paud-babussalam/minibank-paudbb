@@ -17,7 +17,8 @@ function keHasil(t: Transaksi, saldo: number): HasilTransaksi {
   return {
     id: t.id, no_bukti: t.no_bukti, jenis: t.jenis, status: t.status, debit: t.debit, kredit: t.kredit, saldo_setelah: t.saldo_setelah,
     saldo, waktu: t.waktu, keterangan: t.keterangan, nasabah_nama: t.nasabah_nama, no_rekening: t.no_rekening, kelas_nama: t.kelas_nama,
-    petugas_nama: t.petugas_nama, hp_wali: null,
+    petugas_nama: t.petugas_nama, hp_wali: null, rekening_id: t.rekening_id, potongan: Number(t.potongan || 0),
+    diterima: Number(t.debit) - Number(t.potongan || 0),
   };
 }
 
@@ -153,7 +154,7 @@ export function RiwayatPage() {
                     <td className="nowrap"><div>{tanggalWaktu(t.waktu)}</div>{t.tanggal !== isoDate(new Date(t.waktu)) ? <div className="xs text-gold bold">terima {tanggal(t.tanggal)}</div> : null}<div className="xs muted mono">{t.no_bukti}</div></td>
                     <td><div className="bold">{t.nasabah_nama}</div><div className="xs muted">{t.kelas_nama || '-'} · {t.no_rekening}</div></td>
                     <td><div className="row" style={{ gap: 4 }}><Badge tone={Number(t.kredit) > 0 ? 'green' : 'red'}>{JENIS_LABEL[t.jenis]}</Badge><StatusBadge t={t} /></div>{t.keterangan ? <div className="xs muted">{t.keterangan}</div> : null}</td>
-                    <td className="num text-red">{Number(t.debit) ? rupiah(t.debit) : ''}</td>
+                    <td className="num text-red">{Number(t.debit) ? rupiah(t.debit) : ''}{Number(t.potongan || 0) > 0 ? <div className="xs muted">jasa {rupiah(Number(t.potongan))}</div> : null}</td>
                     <td className="num text-green">{Number(t.kredit) ? rupiah(t.kredit) : ''}</td>
                     <td className="num">{t.saldo_setelah === null ? '-' : rupiah(t.saldo_setelah)}</td>
                     <td className="small">{t.petugas_nama || '-'}</td>
@@ -230,7 +231,7 @@ export function PersetujuanPage() {
                   <tr key={t.id}>
                     <td className="nowrap"><div>{tanggalWaktu(t.diajukan_pada)}</div><div className="xs muted mono">{t.no_bukti}</div></td>
                     <td><div className="bold">{t.nasabah_nama}</div><div className="xs muted">{t.kelas_nama || '-'} · {t.no_rekening}</div></td>
-                    <td className="num bold text-red">{rupiah(t.debit)}</td>
+                    <td className="num bold text-red">{rupiah(t.debit)}{Number(t.potongan || 0) > 0 ? <div className="xs muted">diterima {rupiah(Number(t.debit) - Number(t.potongan))}</div> : null}</td>
                     <td className="num">{saldo.data?.[t.rekening_id] !== undefined ? rupiah(saldo.data[t.rekening_id]) : '…'}</td>
                     <td>{t.keterangan}</td>
                     <td className="small">{t.petugas_nama}</td>

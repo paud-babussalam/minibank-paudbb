@@ -19,6 +19,8 @@ export const DEFAULT_FITUR: Fitur = {
   kartu: true,
   amplop: true,
   bendahara: false,
+  potongan: false,
+  pembagian: true,
 };
 
 export const DEFAULT_PENGATURAN: Pengaturan = {
@@ -46,6 +48,8 @@ export const DEFAULT_PENGATURAN: Pengaturan = {
   kop_wilayah: 'Desa Senggigi Kecamatan Batulayar Kabupaten Lombok Barat',
   mode_buku: 'tulis',
   tema: 'tosca',
+  potongan_persen: 2.5,
+  potongan_nama: 'Jasa pengelola',
   cetak_buku: {
     margin_atas_mm: 22,
     margin_kiri_mm: 8,

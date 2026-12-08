@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { ambilSemua, getKelas, getTahunAjaran, rpc } from '../lib/api';
+import { ambilSemua, getKelas, getTahunAjaran, rpc, run } from '../lib/api';
 import { useData } from '../lib/useData';
 import { useAuth } from '../lib/auth';
 import { rupiah, angka, tanggal, tanggalWaktu, isoDate, awalBulan, akhirBulan, tambahHari, bulanTahun, errMsg, BULAN, terbilang } from '../lib/format';
@@ -15,7 +15,7 @@ import { LaporanSheet, type LapData } from '../print/LaporanSheet';
 import { StrukLaporan } from '../print/StrukLaporan';
 import { Icon, type IconName } from '../components/Icon';
 
-type Jenis = 'harian' | 'kas' | 'mutasi' | 'koran_kelas' | 'rekap_kelas' | 'rekap_nasabah' | 'periode' | 'penarikan' | 'nasabah' | 'petugas' | 'tahunan' | 'rekonsiliasi';
+type Jenis = 'harian' | 'kas' | 'mutasi' | 'koran_kelas' | 'rekap_kelas' | 'rekap_nasabah' | 'periode' | 'penarikan' | 'nasabah' | 'petugas' | 'tahunan' | 'rekonsiliasi' | 'jasa';
 
 const DAFTAR: { v: Jenis; label: string; icon: IconName; desc: string }[] = [
   { v: 'harian', label: 'Transaksi Harian', icon: 'calendar', desc: 'Setoran & penarikan pada satu tanggal' },
@@ -26,6 +26,7 @@ const DAFTAR: { v: Jenis; label: string; icon: IconName; desc: string }[] = [
   { v: 'rekap_nasabah', label: 'Rekap Saldo Nasabah', icon: 'users', desc: 'Saldo awal, setor, tarik, saldo akhir per siswa' },
   { v: 'periode', label: 'Bulanan / Tahunan', icon: 'chart', desc: 'Ringkasan per hari (bulanan) atau per bulan (tahunan)' },
   { v: 'penarikan', label: 'Laporan Penarikan', icon: 'out', desc: 'Termasuk status persetujuan' },
+  { v: 'jasa', label: 'Jasa Pengelola', icon: 'celengan', desc: 'Potongan penarikan & pembayarannya' },
   { v: 'nasabah', label: 'Laporan Nasabah', icon: 'list', desc: 'Aktif, baru, lulus, nonaktif' },
   { v: 'petugas', label: 'Laporan per Petugas', icon: 'shield', desc: 'Rekap transaksi tiap petugas' },
   { v: 'tahunan', label: 'Tutup Buku Tahun Ajaran', icon: 'graduation', desc: 'Rekap per kelas satu tahun ajaran' },
@@ -92,6 +93,9 @@ async function buatKoranKelas(f: Filter, kelasNama: string, sek: Sekolah): Promi
     } as LapData;
   });
 }
+
+let namaJasa = 'Jasa Pengelola';
+const sekolahPengaturanNama = () => namaJasa;
 
 async function buat(j: Jenis, f: Filter, kelasNama: string): Promise<LapData> {
   const kelasLbl = f.kelas ? ` · Kelas ${kelasNama}` : '';
@@ -206,10 +210,35 @@ async function buat(j: Jenis, f: Filter, kelasNama: string): Promise<LapData> {
       return {
         judul: 'Laporan Penarikan Tabungan',
         sub: periode,
-        kol: [{ h: 'No', w: '8mm' }, { h: 'Tanggal' }, { h: 'No. Bukti' }, { h: 'Nama' }, { h: 'Kelas' }, { h: 'Nominal', t: 'rp' }, { h: 'Status' }, { h: 'Disetujui oleh' }, { h: 'Keterangan' }],
-        rows: rows.map((r, i) => [i + 1, tanggal(r.tanggal), r.no_bukti, r.nasabah_nama, r.kelas_nama, Number(r.debit), st(r), r.disetujui_oleh_nama, r.catatan_persetujuan || r.keterangan]),
-        footer: ['', '', '', 'TOTAL SUKSES', '', sumBy(rows.filter((r) => r.status === 'sukses'), (r) => r.debit), '', '', ''],
+        kol: [{ h: 'No', w: '8mm' }, { h: 'Tanggal' }, { h: 'No. Bukti' }, { h: 'Nama' }, { h: 'Kelas' }, { h: 'Nominal', t: 'rp' }, { h: 'Potongan', t: 'rp' }, { h: 'Diterima', t: 'rp' }, { h: 'Status' }, { h: 'Disetujui oleh' }],
+        rows: rows.map((r, i) => [i + 1, tanggal(r.tanggal), r.no_bukti, r.nasabah_nama, r.kelas_nama, Number(r.debit), Number(r.potongan || 0) || null, Number(r.debit) - Number(r.potongan || 0), st(r), r.disetujui_oleh_nama]),
+        footer: ['', '', '', 'TOTAL SUKSES', '', sumBy(rows.filter((r) => r.status === 'sukses'), (r) => r.debit), sumBy(rows.filter((r) => r.status === 'sukses'), (r) => Number(r.potongan || 0)), sumBy(rows.filter((r) => r.status === 'sukses'), (r) => Number(r.debit) - Number(r.potongan || 0)), '', ''],
         landscape: true,
+      };
+    }
+    case 'jasa': {
+      const trx = await ambilSemua<Transaksi>((a, z) => supabase.from('v_transaksi').select('*').eq('status', 'sukses').neq('potongan', 0).gte('tanggal', f.dari).lte('tanggal', f.sampai).order('waktu').range(a, z));
+      const bayar = await run<{ tanggal: string; nominal: number; keterangan: string | null; created_at: string }[]>(supabase.from('kas_bank').select('tanggal,nominal,keterangan,created_at').eq('jenis', 'bayar_jasa').gte('tanggal', f.dari).lte('tanggal', f.sampai).order('tanggal'));
+      const awal = Number(await rpc<number>('fn_saldo_jasa', { p_sampai: tambahHari(f.dari, -1) }));
+      type B = { tgl: string; urut: string; uraian: string; masuk: number; keluar: number };
+      const list: B[] = [
+        ...trx.map((t) => ({ tgl: t.tanggal, urut: t.waktu, uraian: `${t.no_bukti} · ${t.nasabah_nama}${Number(t.potongan) < 0 ? ' (koreksi)' : ''} · tarik ${rupiah(t.debit || t.kredit)}`, masuk: Number(t.potongan) > 0 ? Number(t.potongan) : 0, keluar: Number(t.potongan) < 0 ? -Number(t.potongan) : 0 })),
+        ...bayar.map((k) => ({ tgl: k.tanggal, urut: k.created_at, uraian: 'Dibayarkan ke pengelola' + (k.keterangan ? ' · ' + k.keterangan : ''), masuk: 0, keluar: Number(k.nominal) })),
+      ].sort((a, b) => (a.tgl + a.urut).localeCompare(b.tgl + b.urut));
+      let sal = awal;
+      const masuk = list.reduce((a, b) => a + b.masuk, 0), keluar = list.reduce((a, b) => a + b.keluar, 0);
+      return {
+        judul: `Laporan ${sekolahPengaturanNama()}`,
+        sub: periode,
+        kol: [{ h: 'No', w: '8mm' }, { h: 'Tanggal' }, { h: 'Uraian' }, { h: 'Masuk (potongan)', t: 'rp' }, { h: 'Keluar', t: 'rp' }, { h: 'Saldo jasa', t: 'rp' }],
+        rows: [['', tanggal(f.dari), 'Saldo awal', null, null, awal], ...list.map((b, i) => { sal += b.masuk - b.keluar; return [i + 1, tanggal(b.tgl), b.uraian, b.masuk || null, b.keluar || null, sal]; })],
+        footer: ['', '', 'JUMLAH / SALDO AKHIR', masuk, keluar, awal + masuk - keluar],
+        ringkasan: [
+          { label: 'Saldo awal', value: rupiah(awal) },
+          { label: 'Potongan terkumpul', value: rupiah(masuk) },
+          { label: 'Dibayarkan / koreksi', value: rupiah(keluar) },
+          { label: 'Belum dibayarkan', value: rupiah(awal + masuk - keluar) },
+        ],
       };
     }
     case 'nasabah': {
@@ -320,6 +349,7 @@ export function LaporanPage() {
         setData(list[0] || null);
         if (!list.length) setErr('Tidak ada siswa di kelas ini.');
       } else {
+        namaJasa = sekolah.pengaturan.potongan_nama || 'Jasa Pengelola';
         const d = await buat(jenis, f, kelasNama);
         if (id !== reqRef.current) return;
         setKoran(null);
@@ -385,7 +415,7 @@ export function LaporanPage() {
     toast.success('File Excel diunduh');
   };
 
-  const pakaiPeriode = ['kas', 'mutasi', 'koran_kelas', 'rekap_kelas', 'rekap_nasabah', 'penarikan', 'nasabah', 'petugas', 'rekonsiliasi'].includes(jenis);
+  const pakaiPeriode = ['jasa', 'kas', 'mutasi', 'koran_kelas', 'rekap_kelas', 'rekap_nasabah', 'penarikan', 'nasabah', 'petugas', 'rekonsiliasi'].includes(jenis);
   const pakaiKelas = ['harian', 'kas', 'koran_kelas', 'rekap_nasabah', 'penarikan', 'nasabah'].includes(jenis);
 
   return (

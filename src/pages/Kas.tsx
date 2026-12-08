@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { rpc, run } from '../lib/api';
 import { useData } from '../lib/useData';
 import { useAuth } from '../lib/auth';
-import { rupiah, angka, tanggal, tanggalWaktu, isoDate, errMsg, terbilang, tambahHari } from '../lib/format';
+import { rupiah, angka, tanggal, tanggalWaktu, isoDate, errMsg, terbilang, tambahHari, fmtPersen } from '../lib/format';
 import { toast } from '../lib/toast';
 import { cetak } from '../lib/print';
 import { Alert, Badge, Button, Card, Empty, Field, Input, Loading, MoneyInput, PageHead, Select, Stat, Textarea, confirmDialog } from '../components/ui';
@@ -243,23 +243,29 @@ export function TutupKasPage() {
   );
 }
 
-interface KasBank { id: string; tanggal: string; jenis: 'setor_bank' | 'tarik_bank'; nominal: number; keterangan: string | null; created_at: string }
+type JenisKas = 'setor_bank' | 'tarik_bank' | 'bayar_jasa';
+interface KasBank { id: string; tanggal: string; jenis: JenisKas; nominal: number; keterangan: string | null; created_at: string }
 
 export function KasBankPage() {
-  const { profile } = useAuth();
+  const { profile, sekolah } = useAuth();
   const ops = profile?.peran === 'super_admin' || profile?.peran === 'petugas';
   const admin = profile?.peran === 'super_admin';
   const [tgl, setTgl] = useState(isoDate());
-  const [jenis, setJenis] = useState<'setor_bank' | 'tarik_bank'>('setor_bank');
+  const [jenis, setJenis] = useState<JenisKas>('setor_bank');
+  const p = sekolah.pengaturan;
   const [nominal, setNominal] = useState(0);
   const [ket, setKet] = useState('');
   const [busy, setBusy] = useState(false);
   const list = useData(() => run<KasBank[]>(supabase.from('kas_bank').select('*').order('tanggal', { ascending: false }).order('created_at', { ascending: false }).limit(200)), []);
   const posisi = useData(async () => {
-    const tangan = await rpc<number>('fn_kas_sistem', { p_sampai: isoDate() });
-    const all = await run<{ saldo: number }[]>(supabase.from('rekening').select('saldo'));
+    const [tangan, jasa, all] = await Promise.all([
+      rpc<number>('fn_kas_sistem', { p_sampai: isoDate() }),
+      rpc<number>('fn_saldo_jasa', {}),
+      run<{ saldo: number }[]>(supabase.from('rekening').select('saldo')),
+    ]);
     const total = all.reduce((a, r) => a + Number(r.saldo), 0);
-    return { tangan: Number(tangan), total, bank: total - Number(tangan) };
+    // kas di tangan + bank = saldo tabungan + jasa pengelola yang belum dibayarkan
+    return { tangan: Number(tangan), total, jasa: Number(jasa), bank: total + Number(jasa) - Number(tangan) };
   }, [list.data]);
 
   const simpan = async () => {
@@ -295,11 +301,18 @@ export function KasBankPage() {
         <Stat label="Kas di tangan (tunai)" value={rupiah(posisi.data?.tangan ?? 0)} icon="celengan" tone="gold" />
         <Stat label="Disimpan di bank/brankas" value={rupiah(posisi.data?.bank ?? 0)} icon="bank" tone="sky" />
       </div>
+      {p.fitur.potongan || (posisi.data?.jasa ?? 0) > 0 ? (
+        <div className="mt-2" id="info-jasa">
+          <Alert tone="info">
+            <b>{p.potongan_nama} terkumpul (belum dibayarkan): {rupiah(posisi.data?.jasa ?? 0)}</b> — dari potongan {fmtPersen(p.potongan_persen)} setiap penarikan. Uang ini termasuk dalam kas di tangan. Saat dibayarkan ke pengelola, catat di bawah dengan jenis <b>Bayar {p.potongan_nama.toLowerCase()}</b>.
+          </Alert>
+        </div>
+      ) : null}
       <div className="grid grid-12 mt-2">
         {ops ? (
           <Card title="Catat mutasi kas bank">
             <div className="stack">
-              <Field label="Jenis"><Select value={jenis} onChange={(v) => setJenis(v as 'setor_bank' | 'tarik_bank')} options={[{ value: 'setor_bank', label: 'Serahkan ke bank / brankas / Kepala Sekolah' }, { value: 'tarik_bank', label: 'Ambil kembali dari bank / brankas' }]} /></Field>
+              <Field label="Jenis"><Select value={jenis} onChange={(v) => setJenis(v as JenisKas)} options={[{ value: 'setor_bank', label: 'Serahkan ke bank / brankas / Kepala Sekolah' }, { value: 'tarik_bank', label: 'Ambil kembali dari bank / brankas' }, ...(p.fitur.potongan || (posisi.data?.jasa ?? 0) > 0 ? [{ value: 'bayar_jasa', label: `Bayar ${p.potongan_nama.toLowerCase()} (dari potongan)` }] : [])]} id="kas-jenis" /></Field>
               <Field label="Tanggal"><Input type="date" value={tgl} onChange={setTgl} /></Field>
               <Field label="Nominal"><MoneyInput value={nominal} onChange={setNominal} big={false} id="kb-nominal" /></Field>
               <Field label="Keterangan"><Input value={ket} onChange={setKet} placeholder="mis. Setor ke BSI no. rek ..." /></Field>
@@ -317,7 +330,7 @@ export function KasBankPage() {
                   {list.data.map((k) => (
                     <tr key={k.id}>
                       <td>{tanggal(k.tanggal)}</td>
-                      <td>{k.jenis === 'setor_bank' ? <Badge tone="sky">Diserahkan</Badge> : <Badge tone="gold">Diambil kembali</Badge>}</td>
+                      <td>{k.jenis === 'setor_bank' ? <Badge tone="sky">Diserahkan</Badge> : k.jenis === 'bayar_jasa' ? <Badge tone="green">Bayar jasa</Badge> : <Badge tone="gold">Diambil kembali</Badge>}</td>
                       <td className="num bold">{rupiah(k.nominal)}</td>
                       <td>{k.keterangan || '-'}</td>
                       <td className="right">{admin ? <Button size="sm" variant="ghost" icon="trash" title="Hapus" onClick={() => void hapus(k)} /> : null}</td>

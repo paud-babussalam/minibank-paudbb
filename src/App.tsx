@@ -36,6 +36,7 @@ const TutupBukuPage = muat(() => import('./pages/Sistem'), 'TutupBukuPage');
 const PortalApp = muat(() => import('./portal/Portal'), 'PortalApp');
 const SlipPage = muat(() => import('./pages/Slip'), 'SlipPage');
 const RekapWAPage = muat(() => import('./pages/RekapWA'), 'RekapWAPage');
+const PembagianPage = muat(() => import('./pages/Pembagian'), 'PembagianPage');
 
 const Memuat = () => <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><Loading /></div>;
 
@@ -59,6 +60,7 @@ function halaman(path: string): ReactNode {
     case '/amplop': return <AmplopPage />;
     case '/slip': return <SlipPage />;
     case '/rekap-wa': return <RekapWAPage />;
+    case '/pembagian': return <PembagianPage />;
     case '/tutup-kas': return <TutupKasPage />;
     case '/kas-bank': return <KasBankPage />;
     case '/pengguna': return <PenggunaPage />;
