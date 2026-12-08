@@ -22,17 +22,17 @@ function AuthShell({ children, title, desc }: { children: ReactNode; title: stri
           </div>
         </div>
         <div style={{ position: 'relative', zIndex: 1 }}>
-          <h1 style={{ fontSize: '2.2rem', lineHeight: 1.15 }}>Menabung sejak dini,<br />bekal masa depan.</h1>
-          <p style={{ opacity: 0.85, maxWidth: 420 }}>
+          <h1 className="auth-slogan">Menabung sejak dini,<br />bekal masa depan.</h1>
+          <p className="auth-desc" style={{ opacity: 0.85, maxWidth: 420 }}>
             Aplikasi tabungan siswa {sekolah.nama}: pencatatan setoran & penarikan, scan buku tabungan, laporan, dan portal cek saldo untuk wali murid.
           </p>
-          <div className="row mt-3" style={{ gap: 18, opacity: 0.9 }}>
+          <div className="row mt-3 auth-fitur" style={{ gap: 18, opacity: 0.9 }}>
             <span className="row" style={{ gap: 6 }}><Icon name="shield" /> Aman</span>
             <span className="row" style={{ gap: 6 }}><Icon name="scan" /> Scan QR</span>
             <span className="row" style={{ gap: 6 }}><Icon name="report" /> Laporan lengkap</span>
           </div>
         </div>
-        <div style={{ opacity: 0.7, fontSize: '0.8rem', position: 'relative', zIndex: 1 }}>© {new Date().getFullYear()} {sekolah.nama}</div>
+        <div className="auth-copy" style={{ opacity: 0.7, fontSize: '0.8rem', position: 'relative', zIndex: 1 }}>© {new Date().getFullYear()} {sekolah.nama}</div>
       </div>
       <div className="auth-form">
         <div className="auth-card">
@@ -47,6 +47,7 @@ function AuthShell({ children, title, desc }: { children: ReactNode; title: stri
           ) : null}
           {children}
         </div>
+        <div className="auth-copy-hp">© {new Date().getFullYear()} {sekolah.nama} · Mini Bank Tabungan Siswa</div>
       </div>
     </div>
   );
