@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Input, Seg } from './ui';
+import { Alert, Button, Input, Select, Seg } from './ui';
 import { Icon } from './Icon';
 
 type Mode = 'kamera' | 'usb';
@@ -32,14 +32,100 @@ export function beep(ok = true) {
 
 let seq = 0;
 
-/** Pemindai QR kamera: memakai BarcodeDetector bawaan bila ada, jika tidak memakai html5-qrcode. */
+interface Kamera { id: string; label: string }
+
+function baca(k: string, d: string): string {
+  try {
+    return localStorage.getItem(k) ?? d;
+  } catch {
+    return d;
+  }
+}
+function simpan(k: string, v: string) {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* abaikan */
+  }
+}
+
+/** Pemindai QR kamera dengan pilihan kamera, mirror, dan rotasi (tersimpan per perangkat). */
 export function CameraScanner({ onResult, paused }: { onResult: (text: string) => void; paused?: boolean }) {
+  const [camId, setCamId] = useState(() => baca('mb-cam-id', ''));
+  const [mirror, setMirror] = useState(() => baca('mb-cam-mirror', '0') === '1');
+  const [rot, setRot] = useState(() => {
+    const r = parseInt(baca('mb-cam-rot', '0'), 10);
+    return [0, 90, 180, 270].includes(r) ? r : 0;
+  });
+  const [daftar, setDaftar] = useState<Kamera[]>([]);
+  const [aktifId, setAktifId] = useState('');
+
+  const pilih = (id: string) => {
+    setCamId(id);
+    simpan('mb-cam-id', id);
+  };
+  const ubahMirror = () => {
+    setMirror((m) => {
+      simpan('mb-cam-mirror', m ? '0' : '1');
+      return !m;
+    });
+  };
+  const putar = () => {
+    setRot((r) => {
+      const n = (r + 90) % 360;
+      simpan('mb-cam-rot', String(n));
+      return n;
+    });
+  };
+
+  const muatDaftar = async (idDipakai?: string) => {
+    if (idDipakai) setAktifId(idDipakai);
+    try {
+      const d = await navigator.mediaDevices.enumerateDevices();
+      const v = d.filter((x) => x.kind === 'videoinput' && x.deviceId);
+      setDaftar(v.map((x, i) => ({ id: x.deviceId, label: x.label || 'Kamera ' + (i + 1) })));
+    } catch {
+      /* abaikan */
+    }
+  };
+
+  const samping = rot === 90 || rot === 270;
+  const tf = `${samping ? 'scale(1.334) ' : ''}${mirror ? 'scaleX(-1) ' : ''}rotate(${rot}deg)`;
+  const nilaiPilih = camId && daftar.some((k) => k.id === camId) ? camId : '';
+
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="row cam-tools">
+        <div className="grow" style={{ minWidth: 160 }}>
+          <Select
+            value={nilaiPilih}
+            onChange={pilih}
+            id="pilih-kamera"
+            options={[
+              { value: '', label: 'Otomatis' + (aktifId && !camId ? ' — ' + (daftar.find((k) => k.id === aktifId)?.label || 'kamera belakang') : ' (kamera belakang)') },
+              ...daftar.map((k) => ({ value: k.id, label: k.label })),
+            ]}
+          />
+        </div>
+        <Button variant={mirror ? 'primary' : 'secondary'} size="sm" icon="flip" onClick={ubahMirror} title="Cermin (mirror) tampilan kamera">Mirror</Button>
+        <Button variant="secondary" size="sm" icon="rotate" onClick={putar} title="Putar tampilan 90°">{rot}°</Button>
+      </div>
+      <CameraFeed key={camId || 'auto'} camId={camId} onResult={onResult} paused={paused} tf={tf} onSiap={muatDaftar} />
+    </div>
+  );
+}
+
+function CameraFeed({ onResult, paused, camId, tf, onSiap }: {
+  onResult: (text: string) => void; paused?: boolean; camId: string; tf: string; onSiap: (idDipakai?: string) => void;
+}) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [engine, setEngine] = useState<'native' | 'lib' | null>(null);
   const [elId] = useState(() => 'qr-reader-' + ++seq);
   const cbRef = useRef(onResult);
   cbRef.current = onResult;
+  const siapRef = useRef(onSiap);
+  siapRef.current = onSiap;
   const pausedRef = useRef(!!paused);
   pausedRef.current = !!paused;
   const lastRef = useRef<{ t: string; at: number }>({ t: '', at: 0 });
@@ -58,25 +144,40 @@ export function CameraScanner({ onResult, paused }: { onResult: (text: string) =
       cbRef.current(text);
     };
 
+    const idDari = (ms: MediaStream | null | undefined) => ms?.getVideoTracks()[0]?.getSettings().deviceId;
+
     const startLib = async () => {
       setEngine('lib');
       const mod = await import('html5-qrcode');
       if (stop) return;
       const h = new mod.Html5Qrcode(elId);
       lib = h;
-      await h.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 220 } }, (t: string) => emit(t), () => undefined);
+      const cfg = { fps: 10, qrbox: { width: 220, height: 220 } };
+      try {
+        await h.start(camId ? camId : { facingMode: 'environment' }, cfg, (t: string) => emit(t), () => undefined);
+      } catch (e) {
+        if (!camId) throw e;
+        await h.start({ facingMode: 'environment' }, cfg, (t: string) => emit(t), () => undefined);
+      }
       if (stop) {
         await h.stop().catch(() => undefined);
+        return;
       }
+      const v = document.querySelector('#' + elId + ' video') as HTMLVideoElement | null;
+      siapRef.current(idDari(v?.srcObject as MediaStream | null) || camId || undefined);
     };
 
     const startNative = async (BD: BDCtor) => {
       setEngine('native');
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
+      const video: MediaTrackConstraints = camId
+        ? { deviceId: { ideal: camId }, width: { ideal: 1280 } }
+        : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } };
+      stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
       if (stop) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
+      siapRef.current(idDari(stream));
       const v = videoRef.current;
       if (!v) return;
       v.srcObject = stream;
@@ -99,6 +200,9 @@ export function CameraScanner({ onResult, paused }: { onResult: (text: string) =
 
     (async () => {
       try {
+        // beri jeda agar kamera sebelumnya benar-benar dilepas saat berganti kamera
+        await new Promise((r) => window.setTimeout(r, 200));
+        if (stop) return;
         if (!window.isSecureContext) throw new Error('Kamera hanya bisa dipakai di alamat HTTPS (atau localhost).');
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('Browser tidak mendukung akses kamera.');
         const BD = (window as unknown as { BarcodeDetector?: BDCtor }).BarcodeDetector;
@@ -117,7 +221,9 @@ export function CameraScanner({ onResult, paused }: { onResult: (text: string) =
         const m = e instanceof Error ? e.message : String(e);
         if (/NotAllowed|Permission/i.test(m)) setErr('Izin kamera ditolak. Izinkan akses kamera di pengaturan browser, atau gunakan mode Scanner USB.');
         else if (/NotFound|Requested device not found|no camera/i.test(m)) setErr('Kamera tidak ditemukan. Gunakan mode Scanner USB / ketik nomor rekening.');
+        else if (/NotReadable|Could not start|in use/i.test(m)) setErr('Kamera sedang dipakai aplikasi lain atau tidak bisa dibuka. Tutup aplikasi lain atau pilih kamera lain di atas.');
         else setErr(m);
+        siapRef.current();
       }
     })();
 
@@ -130,11 +236,11 @@ export function CameraScanner({ onResult, paused }: { onResult: (text: string) =
         l.stop().then(() => l.clear()).catch(() => undefined);
       }
     };
-  }, [elId]);
+  }, [elId, camId]);
 
   if (err) return <Alert tone="warn">{err}</Alert>;
   return (
-    <div className="scan-box" id="scan-box">
+    <div className="scan-box" id="scan-box" style={{ ['--cam-tf' as string]: tf }}>
       {engine === 'native' ? <video ref={videoRef} muted playsInline /> : null}
       <div id={elId} style={{ width: '100%', height: '100%' }} />
       {engine === 'native' ? <div className="scan-frame" /> : null}
