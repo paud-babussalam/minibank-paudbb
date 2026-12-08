@@ -20,7 +20,8 @@ export async function muatBelumDitulis(rekeningId: string, perHalaman: number) {
   ]);
   const belum = rows.filter((r) => !r.dicetak);
   const plan = aturPosisi(belum, pos?.halaman_cetak || 1, pos?.baris_cetak || 0, perHalaman);
-  return { belum, plan };
+  const sudah = rows.filter((r) => r.dicetak).slice(-8);
+  return { belum, plan, sudah, posisi: { halaman: pos?.halaman_cetak || 1, baris: (pos?.baris_cetak || 0) + 1 } };
 }
 
 /** Tandai semua transaksi yang belum ditulis sebagai "sudah ditulis di buku" dan majukan posisi baris. */
@@ -58,14 +59,54 @@ export function TulisBuku({ rekeningId, onDitulis, ringkas }: { rekeningId: stri
     }
   };
 
+  const tulisUlang = async (id: string) => {
+    try {
+      const d0 = data.data;
+      await rpc('fn_atur_posisi_cetak', { p_rekening: rekeningId, p_baris: (d0?.posisi.baris || 1) - 1, p_halaman: d0?.posisi.halaman || 1, p_tandai_belum: [id] });
+      toast.success('Baris ditandai belum ditulis');
+      data.reload();
+      onDitulis?.();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
+
   if (data.loading && !data.data) return <Loading text="Memuat baris buku…" />;
   if (data.error) return <Alert tone="error">{data.error}</Alert>;
   const d = data.data;
   if (!d) return null;
   if (!d.belum.length) {
-    return ringkas ? (
-      <div className="small muted row" style={{ gap: 6 }} id="buku-lengkap"><Icon name="check" size={15} /> Buku tabungan sudah lengkap ditulis.</div>
-    ) : <Empty text="Semua transaksi sudah ditulis di buku" icon="book" />;
+    if (ringkas) return <div className="small muted row" style={{ gap: 6 }} id="buku-lengkap"><Icon name="check" size={15} /> Buku tabungan sudah lengkap ditulis.</div>;
+    return (
+      <div className="stack" style={{ gap: 12 }}>
+        <Alert tone="success">
+          <b>Buku sudah lengkap.</b> Semua transaksi siswa ini sudah ditulis di buku. Transaksi baru akan muncul di sini untuk disalin, mulai <b id="posisi-berikut">halaman {d.posisi.halaman}, baris {d.posisi.baris}</b>.
+        </Alert>
+        {d.sudah.length ? (
+          <div>
+            <div className="small bold mb-1">Baris terakhir yang sudah ditulis (untuk dicocokkan dengan buku)</div>
+            <div className="table-wrap">
+              <table className="table table-sm" id="tabel-sudah">
+                <thead><tr><th>Tanggal</th><th>Sandi</th><th className="num">Debit (keluar)</th><th className="num">Kredit (masuk)</th><th className="num">Saldo</th><th /></tr></thead>
+                <tbody>
+                  {d.sudah.map((b) => (
+                    <tr key={b.id}>
+                      <td>{tanggal(b.tanggal)}</td>
+                      <td>{sandi(b)}</td>
+                      <td className="num">{Number(b.debit) > 0 ? rupiah(b.debit) : ''}</td>
+                      <td className="num">{Number(b.kredit) > 0 ? rupiah(b.kredit) : ''}</td>
+                      <td className="num bold">{rupiah(b.saldo)}</td>
+                      <td className="right"><button type="button" className="link-btn xs" onClick={() => void tulisUlang(b.id)} title="Tampilkan lagi baris ini di daftar yang harus ditulis">Tulis ulang</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="xs muted mt-1">Salah tulis atau buku hilang? Klik <b>Tulis ulang</b> pada baris itu agar muncul lagi di daftar, atau gunakan <b>Atur halaman/baris</b> untuk buku baru.</div>
+          </div>
+        ) : <Empty text="Belum ada transaksi untuk siswa ini" icon="book" />}
+      </div>
+    );
   }
   const awal = d.plan.posisi[0];
   const tampil = ringkas ? d.plan.posisi.slice(-5) : d.plan.posisi;
