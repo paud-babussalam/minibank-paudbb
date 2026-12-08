@@ -645,6 +645,86 @@ function BackupGDrive() {
   );
 }
 
+/* ------------------ Data contoh (dummy) ------------------ */
+interface StatusContoh { nasabah: number; transaksi: number; nasabah_asli: number; tutup_kas_lain: number; kas_bank_lain: number }
+
+function DataContoh() {
+  const st = useData(() => rpc<StatusContoh>('fn_status_data_contoh'), []);
+  const [busy, setBusy] = useState(false);
+  const s = st.data;
+  const ada = !!s && s.nasabah > 0;
+
+  const isi = async () => {
+    const r = await confirmDialog({
+      title: 'Isi data contoh?',
+      message: 'Akan dibuat 20 siswa contoh (NIS diawali DM-) di kelas KB, TK A, TK B beserta transaksi setoran ±6 minggu terakhir, setor bank dan tutup kas mingguan. Semua bisa dihapus sekali klik nanti.',
+      okText: 'Isi data contoh',
+    });
+    if (!r.ok) return;
+    setBusy(true);
+    try {
+      const h = await rpc<{ nasabah: number; transaksi: number; contoh_portal: { no_rekening: string; pin_awal: string } }>('fn_isi_data_contoh');
+      toast.success(`Data contoh dibuat: ${h.nasabah} siswa, ${angka(h.transaksi)} transaksi. Coba portal: ${h.contoh_portal.no_rekening} / PIN ${h.contoh_portal.pin_awal}`);
+      st.reload();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const hapus = async () => {
+    if (!s) return;
+    const adaKasLain = s.tutup_kas_lain > 0 || s.kas_bank_lain > 0;
+    const r = await confirmDialog({
+      title: 'Hapus semua data contoh?',
+      danger: true,
+      okText: 'Hapus data contoh',
+      message: (
+        <div className="stack" style={{ gap: 8 }}>
+          <div>{s.nasabah} siswa contoh dan {angka(s.transaksi)} transaksinya (termasuk transaksi uji coba Anda pada siswa contoh) akan dihapus permanen. Data siswa asli tidak disentuh.</div>
+          {adaKasLain ? (
+            <Alert tone="warn">Ada {s.tutup_kas_lain} catatan tutup kas dan {s.kas_bank_lain} catatan kas bank yang Anda buat sendiri. Bila semuanya hasil uji coba, ketik <b>KAS</b> di bawah agar ikut dihapus (angkanya ikut terhitung dari data contoh). Kosongkan bila sudah ada catatan kas asli.</Alert>
+          ) : null}
+        </div>
+      ),
+      input: adaKasLain ? { label: 'Ketik KAS untuk ikut menghapus semua tutup kas & kas bank (opsional)', placeholder: '' } : undefined,
+    });
+    if (!r.ok) return;
+    setBusy(true);
+    try {
+      const h = await rpc<{ nasabah: number; transaksi: number; tutup_kas: number; kas_bank: number }>('fn_hapus_data_contoh', { p_hapus_kas: r.value.trim().toUpperCase() === 'KAS' });
+      toast.success(`Terhapus: ${h.nasabah} siswa, ${angka(h.transaksi)} transaksi, ${h.tutup_kas} tutup kas, ${h.kas_bank} kas bank.`);
+      st.reload();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card title="Data contoh (dummy) untuk latihan" className="mt-3">
+      {st.loading && !s ? <Loading /> : st.error ? <Alert tone="error">{st.error}</Alert> : s ? (
+        <div className="stack">
+          {ada ? (
+            <Alert tone="warn">Data contoh <b>sedang aktif</b>: {s.nasabah} siswa (NIS diawali DM-) dengan {angka(s.transaksi)} transaksi. Hapus sebelum mulai memakai data asli.</Alert>
+          ) : (
+            <div className="small muted">Isi data contoh untuk mencoba semua fitur (scan, setoran, laporan, cetak, portal orang tua) sebelum data asli dimasukkan. Data contoh ditandai dan bisa dihapus sekali klik tanpa menyentuh data asli.</div>
+          )}
+          <div className="row">
+            {ada ? (
+              <Button variant="danger" icon="trash" loading={busy} onClick={() => void hapus()} id="btn-hapus-contoh">Hapus data contoh</Button>
+            ) : (
+              <Button icon="database" loading={busy} onClick={() => void isi()} id="btn-isi-contoh">Isi data contoh</Button>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
 export function BackupPage() {
   const { profile } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -715,6 +795,7 @@ export function BackupPage() {
         </Card>
       </div>
       {profile?.peran === 'super_admin' ? <BackupGDrive /> : null}
+      {profile?.peran === 'super_admin' ? <DataContoh /> : null}
     </>
   );
 }

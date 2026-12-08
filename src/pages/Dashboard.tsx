@@ -39,6 +39,11 @@ export function DashboardPage() {
     return { aktif: true, hari: w ? Math.floor((Date.now() - new Date(w).getTime()) / 86400000) : null };
   }, [profile?.peran]);
 
+  const contoh = useData(async () => {
+    if (profile?.peran !== 'super_admin') return 0;
+    return (await rpc<{ nasabah: number }>('fn_status_data_contoh')).nasabah;
+  }, [profile?.peran]);
+
   return (
     <>
       <PageHead
@@ -52,6 +57,11 @@ export function DashboardPage() {
           </>
         ) : null}
       />
+      {contoh.data ? (
+        <div style={{ marginBottom: 14 }}>
+          <Alert tone="warn">Data contoh sedang aktif ({contoh.data} siswa, NIS diawali DM-). Hapus di <Link to="/backup">Backup Data → Data contoh</Link> sebelum memasukkan data asli.</Alert>
+        </div>
+      ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       {loading && !data ? <Loading /> : null}
       {data ? (
