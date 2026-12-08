@@ -78,6 +78,7 @@ table.ptable { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
 .kartu-head * { color: #fff !important; }
 .kartu-head img { width: 8mm; height: 8mm; object-fit: contain; background: #fff; border-radius: 1.5mm; }
 .kartu-body { flex: 1; display: flex; gap: 3mm; padding: 3mm 3.5mm; align-items: center; }
+.stiker { width: 64mm; height: 33.9mm; box-sizing: border-box; padding: 2.5mm 3mm; display: flex; gap: 2.5mm; align-items: center; border: 0.2mm dashed #94a3b8; background: #fff; overflow: hidden; }
 .kartu-gold { height: 1.5mm; background: #f0a124 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 /* Buku tabungan (passbook) — kolom diposisikan absolut */

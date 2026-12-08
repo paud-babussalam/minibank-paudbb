@@ -8,6 +8,7 @@ import { toast } from '../lib/toast';
 import type { HasilTransaksi, Nasabah } from '../lib/types';
 import { Alert, Badge, Button, Card, Checkbox, Empty, Field, Input, Modal, MoneyInput, PageHead, Seg } from '../components/ui';
 import { ScanInput, beep } from '../components/Scanner';
+import { tandaiDitulis } from '../components/TulisBuku';
 import { FormTransaksi, KartuNasabahMini, type ModeTrx } from '../components/FormTransaksi';
 import { cetakKuitansi } from '../print/Kuitansi';
 import { Icon } from '../components/Icon';
@@ -77,7 +78,7 @@ export function ScanModal({ open, onClose }: { open: boolean; onClose: () => voi
   );
 }
 
-interface LogItem { id: string; waktu: string; nama: string; nominal: number; jenis: 'setor' | 'tarik'; status: string; no_bukti: string; hasil: HasilTransaksi }
+interface LogItem { urut: number; id: string; waktu: string; nama: string; nominal: number; jenis: 'setor' | 'tarik'; status: string; no_bukti: string; hasil: HasilTransaksi }
 
 /** Mode scan beruntun: scan → nominal → Enter → scan berikutnya */
 export function ScanBeruntunPage() {
@@ -95,6 +96,20 @@ export function ScanBeruntunPage() {
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<LogItem[]>([]);
   const lastNominal = useRef(0);
+  const urutRef = useRef(0);
+  const modeTulis = p.fitur.cetak_buku && p.mode_buku !== 'cetak';
+  const [ditulis, setDitulis] = useState<Record<string, number>>({});
+  const tulis = async (l: LogItem) => {
+    const rek = l.hasil.rekening_id;
+    if (!rek) return;
+    try {
+      const jml = await tandaiDitulis(rek, p.cetak_buku.baris_per_halaman);
+      setDitulis((d) => ({ ...d, [rek]: urutRef.current }));
+      toast.success(`${l.nama}: ${jml} baris ditandai sudah ditulis di buku`);
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
   const sibuk = useRef(false);
 
   const onResult = useCallback(async (kode: string) => {
@@ -139,7 +154,7 @@ export function ScanBeruntunPage() {
           : { p_rekening_id: n.rekening_id, p_nominal: nominal, p_keterangan: 'Penarikan (scan)' },
       );
       lastNominal.current = nominal;
-      setLog((l) => [{ id: h.id, waktu: h.waktu, nama: n.nama, nominal, jenis: mode, status: h.status, no_bukti: h.no_bukti, hasil: h }, ...l]);
+      setLog((l) => [{ urut: ++urutRef.current, id: h.id, waktu: h.waktu, nama: n.nama, nominal, jenis: mode, status: h.status, no_bukti: h.no_bukti, hasil: h }, ...l]);
       beep(true);
       toast.success(`${n.nama}: ${mode === 'setor' ? '+' : '−'}${rupiah(nominal)} · saldo ${rupiah(h.saldo)}`);
       if (autoCetak) void cetakKuitansi(h, sekolah);
@@ -205,7 +220,7 @@ export function ScanBeruntunPage() {
         {!log.length ? <Empty text="Belum ada transaksi di sesi ini" icon="history" /> : (
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Jam</th><th>Nasabah</th><th>No. Bukti</th><th className="num">Nominal</th><th>Status</th><th /></tr></thead>
+              <thead><tr><th>Jam</th><th>Nasabah</th><th>No. Bukti</th><th className="num">Nominal</th><th className="num">Saldo</th><th>Status</th>{modeTulis ? <th>Buku</th> : null}<th /></tr></thead>
               <tbody>
                 {log.map((l) => (
                   <tr key={l.id}>
@@ -213,7 +228,17 @@ export function ScanBeruntunPage() {
                     <td className="bold">{l.nama}</td>
                     <td className="mono small">{l.no_bukti}</td>
                     <td className={'num bold ' + (l.jenis === 'setor' ? 'text-green' : 'text-red')}>{l.jenis === 'setor' ? '+' : '−'}{rupiah(l.nominal)}</td>
+                    <td className="num">{l.status === 'sukses' ? rupiah(l.hasil.saldo_setelah ?? l.hasil.saldo) : '-'}</td>
                     <td>{l.status === 'sukses' ? <Badge tone="green">Sukses</Badge> : <Badge tone="gold">Menunggu</Badge>}</td>
+                    {modeTulis ? (
+                      <td>
+                        {l.status !== 'sukses' || !l.hasil.rekening_id ? null : ditulis[l.hasil.rekening_id] && ditulis[l.hasil.rekening_id] >= l.urut ? (
+                          <Badge tone="green">Ditulis</Badge>
+                        ) : (
+                          <Button size="sm" variant="secondary" icon="book" onClick={() => void tulis(l)} title="Tandai transaksi siswa ini sudah ditulis di buku tabungan">Sudah ditulis</Button>
+                        )}
+                      </td>
+                    ) : null}
                     <td className="right"><Button size="sm" variant="ghost" icon="printer" title="Cetak kuitansi" onClick={() => void cetakKuitansi(l.hasil, sekolah)} /></td>
                   </tr>
                 ))}

@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth';
 import { useLocation } from '../lib/router';
 import type { Nasabah, Sekolah } from '../lib/types';
 import { cetak } from '../lib/print';
-import { Alert, Button, Card, Checkbox, Empty, Field, Loading, PageHead, Select } from '../components/ui';
+import { Alert, Button, Card, Checkbox, Empty, Field, Loading, PageHead, Seg, Select } from '../components/ui';
 import { QRCode, isiQRBuku } from '../components/QRCode';
 import { logoSekolah } from '../lib/logo';
 
@@ -49,6 +49,38 @@ export function LembarKartu({ list, sekolah }: { list: Nasabah[]; sekolah: Sekol
   );
 }
 
+/** Stiker kecil QR untuk ditempel di sampul buku tabungan cetak sekolah (24 per A4: 3 kolom × 8 baris). */
+export function StikerBuku({ n, sekolah }: { n: Nasabah; sekolah: Sekolah }) {
+  return (
+    <div className="stiker">
+      <QRCode value={isiQRBuku(n.qr_token)} size="24mm" />
+      <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.2mm' }}>
+          <img src={logoSekolah(sekolah)} alt="" style={{ width: '4.5mm', height: '4.5mm', objectFit: 'contain' }} />
+          <span style={{ fontSize: '5.5pt', fontWeight: 700 }}>{sekolah.nama.toUpperCase()}</span>
+        </div>
+        <div style={{ fontWeight: 800, fontSize: '8pt', marginTop: '1mm', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{n.nama}</div>
+        <div style={{ fontSize: '6.5pt' }}>{n.kelas_nama || '-'}</div>
+        <div style={{ fontSize: '6.5pt', fontFamily: 'monospace', fontWeight: 700 }}>{n.no_rekening}</div>
+      </div>
+    </div>
+  );
+}
+
+export function LembarStiker({ list, sekolah }: { list: Nasabah[]; sekolah: Sekolah }) {
+  const pages: Nasabah[][] = [];
+  for (let i = 0; i < list.length; i += 24) pages.push(list.slice(i, i + 24));
+  return (
+    <>
+      {pages.map((p, i) => (
+        <div key={i} className={'sheet' + (i < pages.length - 1 ? ' page-break' : '')} style={{ width: '192mm', display: 'grid', gridTemplateColumns: 'repeat(3, 64mm)', gridAutoRows: '33.9mm', alignContent: 'start' }}>
+          {p.map((n) => <StikerBuku key={n.id} n={n} sekolah={sekolah} />)}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function KartuPage() {
   const { sekolah } = useAuth();
   const loc = useLocation();
@@ -56,6 +88,9 @@ export function KartuPage() {
   const kelas = useData(() => getKelas(), []);
   const [kelasId, setKelasId] = useState('');
   const [pilih, setPilih] = useState<Record<string, boolean>>({});
+  const [jenis, setJenis] = useState<'kartu' | 'stiker'>(() => (loc.query.get('jenis') === 'stiker' ? 'stiker' : 'kartu'));
+  const perLembar = jenis === 'stiker' ? 24 : 10;
+  const Lembar = jenis === 'stiker' ? LembarStiker : LembarKartu;
   const list = useData(async () => {
     if (ids) return ambilSemua<Nasabah>((a, b) => supabase.from('v_nasabah').select('*').in('id', ids.split(',')).order('nama').range(a, b));
     if (!kelasId) return [] as Nasabah[];
@@ -68,10 +103,11 @@ export function KartuPage() {
   return (
     <>
       <PageHead
-        title="Kartu Nasabah"
-        desc="Kartu ukuran ATM (85,6 × 54 mm) berisi QR untuk scan cepat. 10 kartu per lembar A4."
-        actions={<Button icon="printer" disabled={!terpilih.length} onClick={() => void cetak(<LembarKartu list={terpilih} sekolah={sekolah} />, { size: 'A4', margin: '10mm', title: 'Kartu-Nasabah' })} id="btn-cetak-kartu">Cetak {terpilih.length} kartu</Button>}
+        title="Kartu & Stiker QR"
+        desc={jenis === 'stiker' ? 'Stiker QR (64 × 34 mm) untuk ditempel di sampul buku tabungan cetak sekolah, agar buku bisa di-scan. 24 stiker per lembar A4 — cetak di kertas stiker A4 polos lalu gunting.' : 'Kartu ukuran ATM (85,6 × 54 mm) berisi QR untuk scan cepat. 10 kartu per lembar A4.'}
+        actions={<Button icon="printer" disabled={!terpilih.length} onClick={() => void cetak(<Lembar list={terpilih} sekolah={sekolah} />, { size: 'A4', margin: jenis === 'stiker' ? '10mm 9mm' : '10mm', title: jenis === 'stiker' ? 'Stiker-QR-Buku' : 'Kartu-Nasabah' })} id="btn-cetak-kartu">Cetak {terpilih.length} {jenis}</Button>}
       />
+      <div className="mb-2"><Seg value={jenis} onChange={setJenis} items={[{ value: 'kartu', label: 'Kartu nasabah' }, { value: 'stiker', label: 'Stiker QR untuk buku' }]} /></div>
       {!ids ? (
         <Card>
           <Field label="Kelas"><Select value={kelasId} onChange={setKelasId} placeholder="- pilih kelas -" options={(kelas.data || []).map((k) => ({ value: k.id, label: k.nama }))} id="kartu-kelas" /></Field>
@@ -87,9 +123,9 @@ export function KartuPage() {
           </Card>
           <div className="print-preview">
             <div className="sheet" style={{ width: '210mm', padding: '10mm' }}>
-              <LembarKartu list={terpilih.slice(0, 10)} sekolah={sekolah} />
+              <Lembar list={terpilih.slice(0, perLembar)} sekolah={sekolah} />
             </div>
-            {terpilih.length > 10 ? <div className="small muted center">Pratinjau 10 kartu pertama dari {terpilih.length}</div> : null}
+            {terpilih.length > perLembar ? <div className="small muted center">Pratinjau {perLembar} {jenis} pertama dari {terpilih.length}</div> : null}
           </div>
         </div>
       ) : list.data && (kelasId || ids) ? <Empty text="Tidak ada nasabah" /> : null}

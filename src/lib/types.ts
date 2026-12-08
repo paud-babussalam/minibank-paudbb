@@ -76,6 +76,8 @@ export interface Pengaturan {
   amplop_kustom: { lebar: number; tinggi: number };
   periode_pembagian: string;
   cetak_buku: CetakBukuSetting;
+  /** cara mengisi buku tabungan fisik: ditulis tangan guru atau dicetak printer */
+  mode_buku: 'tulis' | 'cetak';
   kota: string;
   url_portal: string;
   /** baris 1 kop surat */
@@ -207,4 +209,6 @@ export interface HasilTransaksi {
   kelas_nama: string | null;
   petugas_nama: string | null;
   hp_wali: string | null;
+  rekening_id?: string;
+  nasabah_id?: string;
 }

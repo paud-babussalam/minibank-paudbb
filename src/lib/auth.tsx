@@ -43,6 +43,7 @@ export const DEFAULT_PENGATURAN: Pengaturan = {
   url_portal: '',
   kop_judul: 'PENDIDIKAN ANAK USIA DINI ( PAUD ) PAUD BABUSSALAM',
   kop_wilayah: 'Desa Senggigi Kecamatan Batulayar Kabupaten Lombok Barat',
+  mode_buku: 'tulis',
   cetak_buku: {
     margin_atas_mm: 22,
     margin_kiri_mm: 8,

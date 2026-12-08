@@ -193,7 +193,13 @@ export function PengaturanPage() {
       ) : null}
       {tab === 'cetak' ? (
         <div className="grid grid-2">
-          <Card title="Posisi cetak buku tabungan (mm)">
+          <Card title="Cara mengisi buku tabungan" className="span-2">
+            <div className="stack">
+              <Select value={p.mode_buku} onChange={(v) => setPg('mode_buku', v as Pengaturan['mode_buku'])} options={[{ value: 'tulis', label: 'Ditulis tangan oleh guru (buku tabungan cetak sekolah)' }, { value: 'cetak', label: 'Dicetak printer langsung ke buku (passbook)' }]} id="set-mode-buku" />
+              <div className="small muted">{p.mode_buku === 'tulis' ? 'Aplikasi menampilkan baris yang harus disalin ke buku (tanggal, setor/tarik, saldo) dan mengingat halaman/baris berikutnya. Isi “Baris per halaman” di bawah sesuai jumlah baris di buku Anda.' : 'Aplikasi mencetak lanjutan mutasi tepat di baris berikutnya pada buku. Atur posisi kolom di bawah dan lakukan uji kalibrasi.'}</div>
+            </div>
+          </Card>
+          <Card title={p.mode_buku === 'tulis' ? 'Ukuran buku tabungan' : 'Posisi cetak buku tabungan (mm)'}>
             <div className="form-grid">
               <Field label="Lebar halaman"><Input value={String(cb.lebar_halaman_mm)} onChange={(v) => setCb('lebar_halaman_mm', num(v))} /></Field>
               <Field label="Tinggi halaman"><Input value={String(cb.tinggi_halaman_mm)} onChange={(v) => setCb('tinggi_halaman_mm', num(v))} /></Field>

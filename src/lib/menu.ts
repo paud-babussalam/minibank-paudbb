@@ -50,7 +50,7 @@ export const MENU: MenuGroup[] = [
     items: [
       { path: '/slip', label: 'Slip Setoran', icon: 'tag', roles: OPS, fitur: 'slip_setoran' },
       { path: '/cetak-buku', label: 'Buku Tabungan', icon: 'book', roles: OPS, fitur: 'cetak_buku' },
-      { path: '/kartu', label: 'Kartu Nasabah', icon: 'card', roles: OPS, fitur: 'kartu' },
+      { path: '/kartu', label: 'Kartu & Stiker QR', icon: 'card', roles: OPS, fitur: 'kartu' },
       { path: '/amplop', label: 'Amplop & Pembagian', icon: 'mail', roles: OPS, fitur: 'amplop' },
     ],
   },

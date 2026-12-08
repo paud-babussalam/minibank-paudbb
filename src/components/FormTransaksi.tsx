@@ -8,6 +8,7 @@ import { JENIS_LABEL, type HasilTransaksi, type JenisTrx, type Nasabah } from '.
 import { cetakKuitansi } from '../print/Kuitansi';
 import { Alert, Avatar, Badge, Button, Field, Input, MoneyInput, Seg } from './ui';
 import { Icon } from './Icon';
+import { TulisBuku } from './TulisBuku';
 
 export type ModeTrx = 'setor' | 'tarik';
 
@@ -134,6 +135,9 @@ export function FormTransaksi({ nasabah, mode, onMode, onDone, onBaru, showMutas
             <div><div className="stat-label">Saldo sekarang</div><div className="stat-value" id="saldo-hasil">{rupiah(hasil.saldo)}</div></div>
           </div>
         </div>
+        {hasil.status === 'sukses' && p.fitur.cetak_buku && p.mode_buku !== 'cetak' && hasil.rekening_id ? (
+          <TulisBuku rekeningId={hasil.rekening_id} ringkas />
+        ) : null}
         <div className="row">
           <Button icon="printer" onClick={() => void cetakKuitansi(hasil, sekolah)} id="btn-cetak-kuitansi">Cetak kuitansi</Button>
           {wa ? <a className="btn btn-secondary" href={wa} target="_blank" rel="noreferrer"><Icon name="whatsapp" /> WhatsApp wali</a> : null}
