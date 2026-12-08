@@ -78,6 +78,15 @@ table.ptable { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
 .kartu-head * { color: #fff !important; }
 .kartu-head img { width: 8mm; height: 8mm; object-fit: contain; background: #fff; border-radius: 1.5mm; }
 .kartu-body { flex: 1; display: flex; gap: 3mm; padding: 3mm 3.5mm; align-items: center; }
+.surat-akses { width: 95mm; height: 68mm; box-sizing: border-box; padding: 3mm 4mm; border: 0.2mm dashed #94a3b8; background: #fff; display: flex; flex-direction: column; gap: 1.5mm; overflow: hidden; font-size: 7pt; color: #0f172a; }
+.sa-head { display: flex; gap: 2mm; align-items: center; border-bottom: 0.3mm solid #1d4489; padding-bottom: 1.5mm; }
+.sa-head img { width: 7mm; height: 7mm; object-fit: contain; }
+.sa-body { display: flex; gap: 3mm; align-items: center; }
+.sa-tabel { border-collapse: collapse; font-size: 7pt; }
+.sa-tabel td { padding: 0.6mm 2mm 0.6mm 0; vertical-align: middle; }
+.sa-nilai { font-family: monospace; font-weight: 700; font-size: 8.5pt; }
+.sa-pin { font-size: 12pt; letter-spacing: 1.2mm; border: 0.3mm solid #0f172a; padding: 0.5mm 2mm !important; border-radius: 1mm; }
+.sa-langkah { margin: 0; padding-left: 4mm; font-size: 6.3pt; line-height: 1.35; }
 .stiker { width: 64mm; height: 33.9mm; box-sizing: border-box; padding: 2.5mm 3mm; display: flex; gap: 2.5mm; align-items: center; border: 0.2mm dashed #94a3b8; background: #fff; overflow: hidden; }
 .kartu-gold { height: 1.5mm; background: #f0a124 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
