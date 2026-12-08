@@ -1,0 +1,249 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Icon } from './Icon';
+import { Alert, Badge, Button } from './ui';
+import { Link, useLocation } from '../lib/router';
+import { MENU } from '../lib/menu';
+import { useAuth } from '../lib/auth';
+import { PERAN_LABEL } from '../lib/types';
+import { tanggalHari, rupiah, isoDate, tambahHari } from '../lib/format';
+import { toast } from '../lib/toast';
+import { judulTutupKas, saranPeriode, type SaranPeriode } from '../lib/periodeKas';
+import { supabase } from '../lib/supabase';
+import { logoSekolah } from '../lib/logo';
+
+function getTheme(): string {
+  try {
+    return localStorage.getItem('mb-theme') || 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+export function applyTheme(t: string) {
+  document.documentElement.setAttribute('data-theme', t);
+  try {
+    localStorage.setItem('mb-theme', t);
+  } catch {
+    /* abaikan */
+  }
+}
+
+interface LayoutProps {
+  children: ReactNode;
+  onScan: () => void;
+}
+
+export function Layout({ children, onScan }: LayoutProps) {
+  const { profile, sekolah, signOut } = useAuth();
+  const loc = useLocation();
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('mb-collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [theme, setTheme] = useState(getTheme);
+  const [pending, setPending] = useState(0);
+  const [kasTangan, setKasTangan] = useState(0);
+  const [jatuhTempo, setJatuhTempo] = useState<SaranPeriode | null>(null);
+  const peran = profile?.peran;
+  const p = sekolah.pengaturan;
+  const fitur = p.fitur;
+
+  // Uang tunai di tangan petugas (untuk pengingat batas)
+  useEffect(() => {
+    if (!p.batas_kas_tangan) return;
+    let alive = true;
+    supabase.rpc('fn_kas_sistem', { p_sampai: isoDate() }).then(({ data }) => {
+      if (alive && data !== null && data !== undefined) setKasTangan(Number(data));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [loc.path, p.batas_kas_tangan]);
+
+  // Pengingat tutup kas bila periode (mingguan/bulanan/triwulan) sudah berakhir
+  useEffect(() => {
+    if (p.mode_tutup_kas !== 'periode' || p.periode_tutup_kas === 'bebas') {
+      setJatuhTempo(null);
+      return;
+    }
+    let alive = true;
+    (async () => {
+      const hari = isoDate();
+      const { data: last } = await supabase.from('tutup_kas').select('tanggal').eq('dibuka_kembali', false).order('tanggal', { ascending: false }).limit(1).maybeSingle();
+      let dari: string | null = last ? tambahHari((last as { tanggal: string }).tanggal, 1) : null;
+      if (!dari) {
+        const { data: first } = await supabase.from('transaksi').select('tanggal').order('tanggal').limit(1).maybeSingle();
+        dari = first ? (first as { tanggal: string }).tanggal : null;
+      }
+      if (!alive) return;
+      if (!dari || dari > hari) return setJatuhTempo(null);
+      const s = saranPeriode(dari, hari, p);
+      setJatuhTempo(s.jatuhTempo ? s : null);
+    })().catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loc.path, p.mode_tutup_kas, p.periode_tutup_kas, p.hari_tutup_kas]);
+
+  // Keluar otomatis bila tidak ada aktivitas
+  useEffect(() => {
+    const menit = Number(p.auto_logout_menit) || 0;
+    if (menit <= 0) return;
+    const KEY = 'mb-aktivitas';
+    const tandai = () => {
+      try {
+        localStorage.setItem(KEY, String(Date.now()));
+      } catch {
+        /* abaikan */
+      }
+    };
+    tandai();
+    const ev = ['mousedown', 'keydown', 'touchstart', 'scroll'];
+    let last = 0;
+    const onAct = () => {
+      const now = Date.now();
+      if (now - last > 15000) {
+        last = now;
+        tandai();
+      }
+    };
+    ev.forEach((e) => window.addEventListener(e, onAct, { passive: true }));
+    const t = window.setInterval(() => {
+      let terakhir = Date.now();
+      try {
+        terakhir = Number(localStorage.getItem(KEY)) || Date.now();
+      } catch {
+        /* abaikan */
+      }
+      if (Date.now() - terakhir > menit * 60000) {
+        toast.info(`Anda keluar otomatis karena tidak ada aktivitas selama ${menit} menit.`);
+        void signOut();
+      }
+    }, 20000);
+    return () => {
+      ev.forEach((e) => window.removeEventListener(e, onAct));
+      window.clearInterval(t);
+    };
+  }, [p.auto_logout_menit, signOut]);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [loc.path]);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      supabase
+        .from('transaksi')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'menunggu')
+        .then(({ count }) => {
+          if (alive) setPending(count ?? 0);
+        });
+    load();
+    const t = window.setInterval(load, 60000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [loc.path]);
+
+  const toggleCollapse = () => {
+    const v = !collapsed;
+    setCollapsed(v);
+    try {
+      localStorage.setItem('mb-collapsed', v ? '1' : '0');
+    } catch {
+      /* abaikan */
+    }
+  };
+
+  const isActive = (p: string) => (p === '/' ? loc.path === '/' : loc.path === p || loc.path.startsWith(p + '/'));
+  const bisaScan = peran === 'super_admin' || peran === 'petugas';
+
+  return (
+    <div className={'app' + (collapsed ? ' collapsed' : '') + (mobileOpen ? ' mobile-open' : '')}>
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <div className="brand-logo"><img src={logoSekolah(sekolah)} alt="Logo PAUD Babussalam" /></div>
+          <div className="brand-text">
+            <div className="brand-title">Mini Bank</div>
+            <div className="brand-sub">{sekolah.nama}</div>
+          </div>
+        </div>
+        <nav className="nav">
+          {MENU.map((g) => {
+            const items = g.items.filter((it) => peran && it.roles.includes(peran) && (!it.fitur || fitur[it.fitur]));
+            if (!items.length) return null;
+            return (
+              <div key={g.label}>
+                <div className="nav-group">{g.label}</div>
+                {items.map((it) => (
+                  <Link key={it.path} to={it.path} className={isActive(it.path) ? 'active' : ''} title={it.label}>
+                    <Icon name={it.icon} />
+                    <span>{it.path === '/tutup-kas' ? judulTutupKas(p) : it.label}</span>
+                    {it.badgeKey === 'persetujuan' && pending > 0 ? <Badge tone="red">{pending}</Badge> : null}
+                  </Link>
+                ))}
+              </div>
+            );
+          })}
+        </nav>
+        <div style={{ padding: 10, borderTop: '1px solid var(--border)' }}>
+          <Link to="/profil" className="row nowrap-row" title="Profil saya">
+            <div className="avatar" style={{ width: 34, height: 34, fontSize: 13 }}>
+              {(profile?.nama || '?').slice(0, 1).toUpperCase()}
+            </div>
+            <div className="brand-text grow" style={{ minWidth: 0 }}>
+              <div className="small bold" style={{ color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{profile?.nama}</div>
+              <div className="xs muted">{peran ? PERAN_LABEL[peran] : ''}</div>
+            </div>
+          </Link>
+        </div>
+      </aside>
+      <div className="overlay" onClick={() => setMobileOpen(false)} />
+      <div className="main">
+        <header className="topbar">
+          <Button variant="ghost" icon="menu" title="Menu" onClick={() => (window.innerWidth <= 900 ? setMobileOpen(!mobileOpen) : toggleCollapse())} />
+          <div className="grow hide-mobile muted small">{tanggalHari(new Date())}</div>
+          <div className="grow" />
+          {bisaScan ? (
+            <Button icon="scan" onClick={onScan} title="Scan buku tabungan (F2)">
+              <span className="hide-mobile">Scan Buku</span>
+            </Button>
+          ) : null}
+          <Button variant="ghost" icon={theme === 'dark' ? 'sun' : 'moon'} title="Ganti tema" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+          <Button variant="ghost" icon="logout" title="Keluar" onClick={() => void signOut()} />
+        </header>
+        <main className="content">
+          {jatuhTempo && loc.path !== '/tutup-kas' ? (
+            <div className="mb-2" id="pengingat-tutup-kas">
+              <Alert tone="warn">
+                <b>Waktunya {judulTutupKas(p).toLowerCase()}.</b> {jatuhTempo.keterangan}
+                {jatuhTempo.terlewat > 1 ? ` (${jatuhTempo.terlewat} periode belum ditutup)` : ''} <a href="#/tutup-kas">Buka Tutup Kas →</a>
+              </Alert>
+            </div>
+          ) : null}
+          {p.batas_kas_tangan > 0 && kasTangan > p.batas_kas_tangan ? (
+            <div className="mb-2" id="peringatan-kas-tangan">
+              <Alert tone="warn">
+                Uang tunai tabungan yang dipegang saat ini <b>{rupiah(kasTangan)}</b>, melebihi batas {rupiah(p.batas_kas_tangan)}.
+                Serahkan ke Kepala Sekolah / bank, lalu catat di <a href="#/kas-bank">Kas Bank / Brankas</a>.
+              </Alert>
+            </div>
+          ) : null}
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

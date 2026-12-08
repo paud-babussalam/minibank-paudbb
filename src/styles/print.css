@@ -1,0 +1,96 @@
+/* =========================================================
+   Gaya cetak: kuitansi, laporan, buku tabungan, amplop, label
+   Semua ukuran memakai mm agar presisi di printer.
+   ========================================================= */
+#print-root { display: none; }
+
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  body { font-size: 10.5pt; }
+  #root, .toasts, .modal-back { display: none !important; }
+  #print-root { display: block !important; }
+  .sheet { box-shadow: none !important; margin: 0 !important; }
+  .page-break { break-after: page; page-break-after: always; }
+  .no-print { display: none !important; }
+}
+
+.sheet { color: #0f172a; background: #fff; font-family: var(--font); position: relative; overflow: hidden; }
+.sheet * { color: inherit; }
+.page-break-last { break-after: auto; page-break-after: auto; }
+
+/* Kop surat — mengikuti kop resmi PAUD Babussalam */
+.kop { margin-bottom: 4mm; font-family: 'Times New Roman', Times, 'Liberation Serif', serif; color: #000; }
+.kop-isi { display: flex; align-items: center; gap: 3mm; }
+.kop-logo-img { width: 24mm; height: 24mm; object-fit: contain; flex: none; }
+.kop-text { flex: 1; text-align: center; line-height: 1.25; padding-right: 24mm; }
+.kop-name { font-size: 13.5pt; font-weight: 400; letter-spacing: 0.01em; }
+.kop-sub { font-size: 11pt; }
+.kop-email { font-style: italic; }
+.kop-email u { color: #1d4ed8; }
+.kop-garis { margin-top: 2mm; border-top: 1.1mm solid #000; height: 0.9mm; border-bottom: 0.35mm solid #000; }
+.kop-kecil .kop-logo-img { width: 15mm; height: 15mm; }
+.kop-kecil .kop-text { padding-right: 15mm; line-height: 1.2; }
+.kop-kecil .kop-name { font-size: 9pt; }
+.kop-kecil .kop-sub { font-size: 7.4pt; }
+.kop-kecil .kop-garis { margin-top: 1.2mm; border-top-width: 0.8mm; height: 0.6mm; border-bottom-width: 0.25mm; }
+.doc-title { text-align: center; font-family: var(--font-head); font-weight: 800; font-size: 12pt; text-transform: uppercase; margin: 2mm 0 1mm; }
+.doc-sub { text-align: center; font-size: 9pt; margin-bottom: 4mm; }
+
+/* Tabel cetak */
+table.ptable { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+.ptable th, .ptable td { border: 0.25mm solid #475569; padding: 1.2mm 1.8mm; vertical-align: top; }
+.ptable th { background: #e2e8f0 !important; font-weight: 700; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ptable td.num, .ptable th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ptable tfoot td { font-weight: 700; background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ptable thead { display: table-header-group; }
+.ptable tr { break-inside: avoid; }
+
+/* Tanda tangan */
+.ttd-row { display: flex; justify-content: space-between; gap: 8mm; margin-top: 8mm; font-size: 9.5pt; break-inside: avoid; }
+.ttd-box { text-align: center; flex: 1; }
+.ttd-space { height: 18mm; display: flex; align-items: center; justify-content: center; }
+.ttd-space img { max-height: 17mm; max-width: 40mm; object-fit: contain; }
+.ttd-name { font-weight: 700; text-decoration: underline; }
+
+/* Kuitansi / struk thermal */
+.struk { font-family: ui-monospace, 'Courier New', monospace; font-size: 8.5pt; line-height: 1.35; padding: 2mm 3mm; }
+.struk .s-center { text-align: center; }
+.struk .s-line { border-top: 0.3mm dashed #000; margin: 1.5mm 0; }
+.struk .s-row { display: flex; justify-content: space-between; gap: 2mm; }
+.struk .s-big { font-size: 11pt; font-weight: 700; }
+.struk .s-title { font-weight: 700; font-size: 9.5pt; }
+.struk img { max-width: 14mm; max-height: 14mm; }
+
+/* Amplop — kop resmi di atas, alamat tujuan di kiri, ringkasan saldo di kanan */
+.amplop { position: relative; display: flex; flex-direction: column; background: #fff; }
+.amplop .kop { margin-bottom: 2mm; }
+.amp-saldo-box { border: 0.35mm solid #1d4489; border-left: 2mm solid #f0a124; border-radius: 2mm; padding: 2mm 3mm; display: flex; flex-direction: column; justify-content: center; align-self: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.amplop .amp-saldo { font-family: var(--font-head); font-size: 14pt; font-weight: 800; color: #1d4489; line-height: 1.2; }
+.amplop .amp-msg { font-style: italic; font-size: 8pt; margin-top: 1.5mm; color: #333; }
+
+/* Label stiker */
+.label-grid { display: grid; gap: 0; }
+.label-cell { border: 0.2mm dashed #94a3b8; padding: 3mm 4mm; overflow: hidden; display: flex; gap: 3mm; align-items: center; }
+
+/* Kartu nasabah (ukuran ID-1 85.6 x 54 mm) */
+.kartu { width: 85.6mm; height: 54mm; border-radius: 3mm; border: 0.3mm solid #cbd5e1; overflow: hidden; position: relative; background: #fff; display: flex; flex-direction: column; }
+.kartu-head { background: #1d4489 !important; color: #fff !important; padding: 2.5mm 3.5mm; display: flex; gap: 2.5mm; align-items: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.kartu-head * { color: #fff !important; }
+.kartu-head img { width: 8mm; height: 8mm; object-fit: contain; background: #fff; border-radius: 1.5mm; }
+.kartu-body { flex: 1; display: flex; gap: 3mm; padding: 3mm 3.5mm; align-items: center; }
+.kartu-gold { height: 1.5mm; background: #f0a124 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* Buku tabungan (passbook) — kolom diposisikan absolut */
+.passbook { position: relative; font-family: ui-monospace, 'Courier New', monospace; font-size: 9pt; }
+.passbook .pb-line { position: absolute; left: 0; right: 0; white-space: nowrap; }
+.passbook .pb-cell { position: absolute; top: 0; overflow: hidden; }
+.passbook .pb-guide { position: absolute; left: 0; right: 0; border-top: 0.2mm dotted #cbd5e1; }
+
+/* Slip setoran ber-QR: 8 per A4 (2 × 4), garis putus sebagai panduan potong */
+.slip-grid { width: 194mm; display: grid; grid-template-columns: repeat(2, 97mm); grid-auto-rows: 70mm; }
+.slip { border: 0.25mm dashed #94a3b8; padding: 2.5mm 3mm; display: flex; flex-direction: column; overflow: hidden; font-family: var(--font); color: #000; }
+.slip-atas { flex: 1; display: flex; flex-direction: column; gap: 1mm; }
+.slip-head { display: flex; align-items: center; gap: 2mm; border-bottom: 0.5mm solid #1d4489; padding-bottom: 1mm; margin-bottom: 0.5mm; }
+.slip-head img { width: 9mm; height: 9mm; object-fit: contain; }
+.slip-potong { font-size: 6pt; color: #64748b; border-top: 0.3mm dashed #64748b; text-align: center; padding-top: 0.6mm; margin-top: 1mm; }
+.slip-bawah { padding-top: 0.8mm; border-left: 1.5mm solid #f0a124; padding-left: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
