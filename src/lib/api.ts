@@ -22,9 +22,17 @@ export function pesanError(msg: string | undefined | null): string {
 type Resp = { data: unknown; error: { message: string } | null; count?: number | null };
 
 /** Panggil fungsi RPC; lempar Error berbahasa Indonesia bila gagal */
+/** Fungsi yang mengubah data kas/transaksi: setelah berhasil, ringkasan (lonceng, beranda) dimuat ulang */
+const MENGUBAH = new Set([
+  'fn_setor', 'fn_tarik', 'fn_setor_kolektif', 'fn_proses_penarikan', 'fn_koreksi', 'fn_batal_petugas',
+  'fn_tutup_kas', 'fn_buka_kas', 'fn_catat_kas_bank', 'fn_hapus_kas_bank', 'fn_tambah_nasabah', 'fn_impor_nasabah',
+  'fn_isi_data_contoh', 'fn_hapus_data_contoh', 'fn_tandai_cetak', 'fn_atur_posisi_cetak',
+]);
+
 export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = (await supabase.rpc(fn, args)) as Resp;
   if (error) throw new Error(pesanError(error.message));
+  if (MENGUBAH.has(fn)) window.dispatchEvent(new Event('mb-data-berubah'));
   return data as T;
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { AuthProvider, useAuth } from './lib/auth';
 import { ToastHost } from './lib/toast';
 import { matchPath, navigate, useLocation } from './lib/router';
@@ -7,23 +7,37 @@ import { Alert, ConfirmHost, Loading } from './components/ui';
 import { Layout } from './components/Layout';
 import { sudahTerpasang } from './lib/pasang';
 import { DaftarPage, LoginPage, LupaPasswordPage, MenungguAktivasi, ResetPasswordPage } from './pages/Auth';
-import { DashboardPage } from './pages/Dashboard';
-import { NasabahListPage } from './pages/Nasabah';
-import { NasabahDetailPage } from './pages/NasabahDetail';
-import { KelasPage, NaikKelasPage } from './pages/Kelas';
-import { ProfilPage } from './pages/Profil';
-import { KolektifPage, TransaksiPage } from './pages/Transaksi';
-import { PersetujuanPage, RiwayatPage } from './pages/Riwayat';
-import { ScanBeruntunPage, ScanModal } from './pages/Scan';
-import { LaporanPage } from './pages/Laporan';
-import { CetakBukuPage } from './pages/CetakBuku';
-import { KartuPage } from './pages/Kartu';
-import { AmplopPage } from './pages/Amplop';
-import { KasBankPage, TutupKasPage } from './pages/Kas';
-import { AuditPage, BackupPage, PengaturanPage, PenggunaPage, TutupBukuPage } from './pages/Sistem';
-import { PortalApp } from './portal/Portal';
-import { SlipPage } from './pages/Slip';
-import { RekapWAPage } from './pages/RekapWA';
+// Halaman dimuat sesuai kebutuhan (tidak sekaligus) agar aplikasi lebih ringan
+type Halaman = ComponentType<Record<string, unknown>>;
+const muat = <T,>(f: () => Promise<T>, nama: keyof T) => lazy(() => f().then((m) => ({ default: m[nama] as unknown as Halaman })));
+const DashboardPage = muat(() => import('./pages/Dashboard'), 'DashboardPage');
+const NasabahListPage = muat(() => import('./pages/Nasabah'), 'NasabahListPage');
+const NasabahDetailPage = muat(() => import('./pages/NasabahDetail'), 'NasabahDetailPage');
+const KelasPage = muat(() => import('./pages/Kelas'), 'KelasPage');
+const NaikKelasPage = muat(() => import('./pages/Kelas'), 'NaikKelasPage');
+const ProfilPage = muat(() => import('./pages/Profil'), 'ProfilPage');
+const TransaksiPage = muat(() => import('./pages/Transaksi'), 'TransaksiPage');
+const KolektifPage = muat(() => import('./pages/Transaksi'), 'KolektifPage');
+const RiwayatPage = muat(() => import('./pages/Riwayat'), 'RiwayatPage');
+const PersetujuanPage = muat(() => import('./pages/Riwayat'), 'PersetujuanPage');
+const ScanBeruntunPage = muat(() => import('./pages/Scan'), 'ScanBeruntunPage');
+const ScanModal = muat(() => import('./pages/Scan'), 'ScanModal');
+const LaporanPage = muat(() => import('./pages/Laporan'), 'LaporanPage');
+const CetakBukuPage = muat(() => import('./pages/CetakBuku'), 'CetakBukuPage');
+const KartuPage = muat(() => import('./pages/Kartu'), 'KartuPage');
+const AmplopPage = muat(() => import('./pages/Amplop'), 'AmplopPage');
+const KasBankPage = muat(() => import('./pages/Kas'), 'KasBankPage');
+const TutupKasPage = muat(() => import('./pages/Kas'), 'TutupKasPage');
+const AuditPage = muat(() => import('./pages/Sistem'), 'AuditPage');
+const BackupPage = muat(() => import('./pages/Sistem'), 'BackupPage');
+const PengaturanPage = muat(() => import('./pages/Sistem'), 'PengaturanPage');
+const PenggunaPage = muat(() => import('./pages/Sistem'), 'PenggunaPage');
+const TutupBukuPage = muat(() => import('./pages/Sistem'), 'TutupBukuPage');
+const PortalApp = muat(() => import('./portal/Portal'), 'PortalApp');
+const SlipPage = muat(() => import('./pages/Slip'), 'SlipPage');
+const RekapWAPage = muat(() => import('./pages/RekapWA'), 'RekapWAPage');
+
+const Memuat = () => <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><Loading /></div>;
 
 function halaman(path: string): ReactNode {
   const det = matchPath('/nasabah/:id', path);
@@ -100,7 +114,7 @@ function Router() {
     }
   }, [p, userId]);
 
-  if (p === '/portal' || p.startsWith('/portal/')) return ready ? <PortalApp /> : null;
+  if (p === '/portal' || p.startsWith('/portal/')) return ready ? <Suspense fallback={<Memuat />}><PortalApp /></Suspense> : null;
   if (!ready) return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><Loading text="Menyiapkan aplikasi…" /></div>;
   if (p === '/reset-password') return <ResetPasswordPage />;
   if (!userId) {
@@ -117,8 +131,8 @@ function Router() {
 
   return (
     <Layout onScan={() => setScanOpen(true)}>
-      {isi}
-      <ScanModal open={scanOpen} onClose={() => setScanOpen(false)} />
+      <Suspense fallback={<Memuat />}>{isi}</Suspense>
+      {scanOpen ? <Suspense fallback={null}><ScanModal open={scanOpen} onClose={() => setScanOpen(false)} /></Suspense> : null}
     </Layout>
   );
 }

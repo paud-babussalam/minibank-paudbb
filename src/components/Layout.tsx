@@ -63,6 +63,8 @@ export function Layout({ children, onScan }: LayoutProps) {
   });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [, setVer] = useState(0);
+  const [segar, setSegar] = useState(0);
+  const terakhirMuat = useRef(Date.now());
   const [pending, setPending] = useState(0);
   const [akhirBerikut, setAkhirBerikut] = useState<string | null>(null);
   const [bellOpen, setBellOpen] = useState(false);
@@ -86,7 +88,7 @@ export function Layout({ children, onScan }: LayoutProps) {
     return () => {
       alive = false;
     };
-  }, [loc.path, p.batas_kas_tangan]);
+  }, [segar, p.batas_kas_tangan]);
 
   // Pengingat tutup kas bila periode (mingguan/bulanan/triwulan) sudah berakhir
   useEffect(() => {
@@ -114,7 +116,7 @@ export function Layout({ children, onScan }: LayoutProps) {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loc.path, p.mode_tutup_kas, p.periode_tutup_kas, p.hari_tutup_kas]);
+  }, [segar, p.mode_tutup_kas, p.periode_tutup_kas, p.hari_tutup_kas]);
 
   // Keluar otomatis bila tidak ada aktivitas
   useEffect(() => {
@@ -203,11 +205,37 @@ export function Layout({ children, onScan }: LayoutProps) {
           if (alive) setPending(count ?? 0);
         });
     load();
-    const t = window.setInterval(load, 60000);
     return () => {
       alive = false;
+    };
+  }, [segar]);
+
+  // Ringkasan lonceng dimuat ulang hanya bila perlu: data berubah, jendela dibuka lagi, tiap 2 menit,
+  // atau pindah halaman setelah lebih dari 1 menit (bukan pada setiap klik menu)
+  useEffect(() => {
+    const muat = () => {
+      terakhirMuat.current = Date.now();
+      setSegar((x) => x + 1);
+    };
+    const fokus = () => {
+      if (document.visibilityState === 'visible' && Date.now() - terakhirMuat.current > 30000) muat();
+    };
+    window.addEventListener('mb-data-berubah', muat);
+    document.addEventListener('visibilitychange', fokus);
+    const t = window.setInterval(() => {
+      if (document.visibilityState === 'visible') muat();
+    }, 120000);
+    return () => {
+      window.removeEventListener('mb-data-berubah', muat);
+      document.removeEventListener('visibilitychange', fokus);
       window.clearInterval(t);
     };
+  }, []);
+  useEffect(() => {
+    if (Date.now() - terakhirMuat.current > 60000) {
+      terakhirMuat.current = Date.now();
+      setSegar((x) => x + 1);
+    }
   }, [loc.path]);
 
   const toggleCollapse = () => {

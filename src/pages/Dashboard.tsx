@@ -1,4 +1,4 @@
-import { ambilSemua, getKelas, rpc } from '../lib/api';
+import { rpc } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { useData } from '../lib/useData';
 import { useAuth } from '../lib/auth';
@@ -38,14 +38,9 @@ function TugasHariIni({ menunggu }: { menunggu: number }) {
   const modeTulis = p.fitur.cetak_buku && p.mode_buku !== 'cetak';
   const info = useData(async () => {
     if (!ops) return null;
-    const [kelas, setor, belumTulis] = await Promise.all([
-      getKelas(),
-      ambilSemua<{ kelas_id: string | null }>((a, b) => supabase.from('transaksi').select('kelas_id').eq('tanggal', hari).eq('status', 'sukses').eq('jenis', 'setor').range(a, b), 20000),
-      modeTulis ? ambilSemua<{ rekening_id: string }>((a, b) => supabase.from('transaksi').select('rekening_id').eq('status', 'sukses').eq('dicetak', false).range(a, b), 100000) : Promise.resolve([]),
-    ]);
-    const sudah = new Set(setor.map((x) => x.kelas_id));
-    return { kelas: kelas.length, belumSetor: kelas.filter((k) => !sudah.has(k.id)).map((k) => k.nama), bukuBelum: new Set(belumTulis.map((x) => x.rekening_id)).size };
-  }, [ops, hari, modeTulis]);
+    const r = await rpc<{ kelas_total: number; kelas_belum: string[]; buku_belum: number }>('fn_ringkasan_tugas');
+    return { kelas: r.kelas_total, belumSetor: r.kelas_belum, bukuBelum: r.buku_belum };
+  }, [ops, hari]);
 
   const akhir = notif.akhirBerikut;
   const sisaHari = akhir ? Math.round((new Date(akhir + 'T00:00:00').getTime() - new Date(hari + 'T00:00:00').getTime()) / 86400000) : null;

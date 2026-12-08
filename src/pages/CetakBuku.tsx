@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { ambilSemua, getKelas, rpc, run } from '../lib/api';
+import { getKelas, rpc, run } from '../lib/api';
 import { useData } from '../lib/useData';
 import { useAuth } from '../lib/auth';
 import { navigate, useLocation } from '../lib/router';
@@ -21,7 +21,6 @@ export function CetakBukuPage() {
   return <BukuCetakPage />;
 }
 
-interface Antrian { rekening_id: string; nama: string; kelas: string; no_rekening: string; jumlah: number }
 
 /** Mode buku tulis tangan: daftar baris yang harus disalin guru ke buku tabungan cetak sekolah. */
 function BukuTulisPage() {
@@ -41,14 +40,8 @@ function BukuTulisPage() {
   }, [rekQ]);
 
   const antrian = useData(async () => {
-    const trx = await ambilSemua<{ rekening_id: string }>((a, b) => supabase.from('transaksi').select('rekening_id').eq('status', 'sukses').eq('dicetak', false).range(a, b), 100000);
-    const hit = new Map<string, number>();
-    for (const t of trx) hit.set(t.rekening_id, (hit.get(t.rekening_id) || 0) + 1);
-    if (!hit.size) return [] as Antrian[];
-    let q = supabase.from('v_nasabah').select('rekening_id,nama,kelas_nama,kelas_id,no_rekening').in('rekening_id', Array.from(hit.keys()));
-    if (kelasId) q = q.eq('kelas_id', kelasId);
-    const ns = await run<{ rekening_id: string; nama: string; kelas_nama: string | null; no_rekening: string }[]>(q.order('nama'));
-    return ns.map((x) => ({ rekening_id: x.rekening_id, nama: x.nama, kelas: x.kelas_nama || '-', no_rekening: x.no_rekening, jumlah: hit.get(x.rekening_id) || 0 }));
+    const rows = await rpc<{ rekening_id: string; nama: string; kelas_nama: string | null; no_rekening: string; jumlah: number }[]>('fn_antrian_buku', { p_kelas: kelasId || null });
+    return rows.map((x) => ({ rekening_id: x.rekening_id, nama: x.nama, kelas: x.kelas_nama || '-', no_rekening: x.no_rekening, jumlah: Number(x.jumlah) }));
   }, [kelasId]);
 
   const reloadN = async () => {
