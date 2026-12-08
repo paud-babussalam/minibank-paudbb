@@ -64,13 +64,15 @@ interface LinkProps {
   children?: ReactNode;
   title?: string;
   onClick?: () => void;
+  id?: string;
 }
 
-export function Link({ to, className, children, title, onClick }: LinkProps) {
+export function Link({ to, className, children, title, onClick, id }: LinkProps) {
   const href = '#' + (to.startsWith('/') ? to : '/' + to);
   return (
     <a
       href={href}
+      id={id}
       className={className}
       title={title}
       onClick={(e: MouseEvent<HTMLAnchorElement>) => {

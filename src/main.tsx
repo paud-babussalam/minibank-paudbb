@@ -6,6 +6,7 @@ import { App } from './App';
 
 try {
   document.documentElement.setAttribute('data-theme', localStorage.getItem('mb-theme') || 'light');
+  document.documentElement.setAttribute('data-tema', localStorage.getItem('mb-tema') || 'tosca');
 } catch {
   /* abaikan */
 }

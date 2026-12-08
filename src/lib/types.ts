@@ -78,6 +78,8 @@ export interface Pengaturan {
   cetak_buku: CetakBukuSetting;
   /** cara mengisi buku tabungan fisik: ditulis tangan guru atau dicetak printer */
   mode_buku: 'tulis' | 'cetak';
+  /** tema warna bawaan sekolah (tiap perangkat boleh memilih sendiri) */
+  tema: string;
   kota: string;
   url_portal: string;
   /** baris 1 kop surat */

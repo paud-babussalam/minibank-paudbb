@@ -246,11 +246,18 @@ function PortalHome({ token, onLogout, onExpired }: { token: string; onLogout: (
             <Button size="sm" variant="ghost" onClick={() => setTargetOpen(true)}>{d.target ? 'Ubah' : 'Atur target'}</Button>
           </div>
           {d.target ? (
-            <>
-              <div className="progress"><div style={{ width: progress + '%' }} /></div>
-              <div className="row between small mt-1"><span>{rupiah(d.saldo)}</span><span className="muted">{progress.toFixed(0)}% dari {rupiah(d.target)}</span></div>
-              {progress >= 100 ? <div className="small text-green bold mt-1">MasyaAllah, target tercapai! 🎉</div> : null}
-            </>
+            <div className="row nowrap-row" style={{ gap: 16 }} id="celengan-target">
+              <Celengan persen={progress} />
+              <div className="grow stack" style={{ gap: 4 }}>
+                <div className="bold" style={{ fontSize: '1.1rem' }}>{progress.toFixed(0)}%</div>
+                <div className="small">{rupiah(d.saldo)} dari {rupiah(d.target)}</div>
+                {progress >= 100 ? (
+                  <div className="small text-green bold celengan-pesan">MasyaAllah, target tercapai! 🎉</div>
+                ) : (
+                  <div className="small bold celengan-pesan">Tinggal {rupiah(Math.max(0, Number(d.target) - Number(d.saldo)))} lagi, semangat menabung!</div>
+                )}
+              </div>
+            </div>
           ) : <div className="small muted">Tentukan target (misal untuk beli sepatu baru) agar ananda semangat menabung.</div>}
         </Card>
         <Card title="Perkembangan 12 bulan">
@@ -348,3 +355,21 @@ function TargetModal({ open, token, awal, onClose, onDone }: { open: boolean; to
   );
 }
 
+
+/** Cincin kemajuan target dengan gambar celengan di tengah */
+function Celengan({ persen }: { persen: number }) {
+  const r = 40;
+  const kel = 2 * Math.PI * r;
+  const isi = Math.max(0, Math.min(100, persen)) / 100 * kel;
+  return (
+    <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label={`Target tercapai ${persen.toFixed(0)} persen`} style={{ flex: 'none' }}>
+      <circle cx="48" cy="48" r={r} fill="none" stroke="var(--primary-50)" strokeWidth="9" />
+      <circle cx="48" cy="48" r={r} fill="none" stroke="var(--primary)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${isi} ${kel}`} transform="rotate(-90 48 48)" />
+      <g transform="translate(27 30)" fill="none" stroke="var(--primary)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M8 10c3-5 10-7 17-6 7 1 12 5 13 11h3v7h-4c-1 3-3 5-5 6v5h-6v-3h-9v3H11v-6c-4-3-6-7-5-11z" />
+        <path d="M18 4h8" />
+        <circle cx="31" cy="13" r="0.9" fill="var(--primary)" />
+      </g>
+    </svg>
+  );
+}

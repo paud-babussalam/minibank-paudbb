@@ -6,6 +6,7 @@ import { errMsg } from '../lib/format';
 import { toast } from '../lib/toast';
 import { PERAN_LABEL } from '../lib/types';
 import { Alert, Button, Card, Field, Input, PageHead } from '../components/ui';
+import { TemaPicker } from '../components/TemaPicker';
 
 export function ProfilPage() {
   const { profile, email, refreshProfile } = useAuth();
@@ -44,6 +45,9 @@ export function ProfilPage() {
     <>
       <PageHead title="Profil Saya" desc={`${email || ''} · ${profile ? PERAN_LABEL[profile.peran] : ''}`} />
       <div className="grid grid-2">
+        <Card title="Tampilan (perangkat ini)">
+          <div style={{ maxWidth: 420 }}><TemaPicker /></div>
+        </Card>
         <Card title="Data akun">
           <div className="stack">
             <Field label="Nama tampilan"><Input value={nama} onChange={setNama} /></Field>

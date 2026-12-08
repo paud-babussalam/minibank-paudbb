@@ -9,6 +9,8 @@ export interface MenuItem {
   badgeKey?: 'persetujuan';
   /** menu disembunyikan bila fitur ini dimatikan */
   fitur?: keyof Fitur;
+  /** tampil di menu ringkas */
+  utama?: boolean;
 }
 
 export interface MenuGroup {
@@ -24,23 +26,23 @@ export const MENU: MenuGroup[] = [
   {
     label: 'Utama',
     items: [
-      { path: '/', label: 'Dashboard', icon: 'home', roles: ALL },
-      { path: '/scan', label: 'Scan Buku Tabungan', icon: 'scan', roles: OPS },
+      { path: '/', label: 'Beranda', icon: 'home', roles: ALL, utama: true },
+      { path: '/scan', label: 'Scan Buku Tabungan', icon: 'scan', roles: OPS, utama: true },
     ],
   },
   {
     label: 'Transaksi',
     items: [
-      { path: '/transaksi', label: 'Setor & Tarik', icon: 'wallet', roles: OPS },
-      { path: '/kolektif', label: 'Setoran Kolektif', icon: 'layers', roles: OPS },
-      { path: '/riwayat', label: 'Riwayat Transaksi', icon: 'history', roles: ALL },
+      { path: '/transaksi', label: 'Setor & Tarik', icon: 'wallet', roles: OPS, utama: true },
+      { path: '/kolektif', label: 'Setoran Kolektif', icon: 'layers', roles: OPS, utama: true },
+      { path: '/riwayat', label: 'Riwayat Transaksi', icon: 'history', roles: ALL, utama: true },
       { path: '/persetujuan', label: 'Persetujuan Penarikan', icon: 'checkCircle', roles: ALL, badgeKey: 'persetujuan', fitur: 'persetujuan' },
     ],
   },
   {
     label: 'Nasabah',
     items: [
-      { path: '/nasabah', label: 'Data Nasabah', icon: 'users', roles: ALL },
+      { path: '/nasabah', label: 'Data Nasabah', icon: 'users', roles: ALL, utama: true },
       { path: '/kelas', label: 'Kelas & Tahun Ajaran', icon: 'school', roles: ADMIN },
       { path: '/naik-kelas', label: 'Naik Kelas / Kelulusan', icon: 'graduation', roles: ADMIN },
     ],
@@ -49,7 +51,7 @@ export const MENU: MenuGroup[] = [
     label: 'Cetak',
     items: [
       { path: '/slip', label: 'Slip Setoran', icon: 'tag', roles: OPS, fitur: 'slip_setoran' },
-      { path: '/cetak-buku', label: 'Buku Tabungan', icon: 'book', roles: OPS, fitur: 'cetak_buku' },
+      { path: '/cetak-buku', label: 'Buku Tabungan', icon: 'book', roles: OPS, fitur: 'cetak_buku', utama: true },
       { path: '/kartu', label: 'Kartu & Stiker QR', icon: 'card', roles: OPS, fitur: 'kartu' },
       { path: '/amplop', label: 'Amplop & Pembagian', icon: 'mail', roles: OPS, fitur: 'amplop' },
     ],
@@ -57,7 +59,7 @@ export const MENU: MenuGroup[] = [
   {
     label: 'Laporan & Kas',
     items: [
-      { path: '/laporan', label: 'Laporan', icon: 'report', roles: ALL },
+      { path: '/laporan', label: 'Laporan', icon: 'report', roles: ALL, utama: true },
       { path: '/rekap-wa', label: 'Rekap WA Wali', icon: 'whatsapp', roles: ALL, fitur: 'rekap_wa' },
       { path: '/tutup-kas', label: 'Tutup Kas', icon: 'lock', roles: ALL },
       { path: '/kas-bank', label: 'Kas Bank / Brankas', icon: 'bank', roles: ALL, fitur: 'kas_bank' },

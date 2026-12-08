@@ -1,8 +1,10 @@
-import { rpc } from '../lib/api';
+import { ambilSemua, getKelas, rpc } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { useData } from '../lib/useData';
 import { useAuth } from '../lib/auth';
-import { rupiah, angka, tanggalHari, jam, BULAN_PENDEK } from '../lib/format';
+import { rupiah, angka, tanggalHari, jam, isoDate, BULAN_PENDEK } from '../lib/format';
+import { usePemberitahuan } from '../components/Layout';
+import { judulTutupKas } from '../lib/periodeKas';
 import { JENIS_LABEL, type JenisTrx, type StatusTrx } from '../lib/types';
 import { Link } from '../lib/router';
 import { Alert, Badge, Card, Empty, Loading, PageHead, Stat } from '../components/ui';
@@ -24,6 +26,67 @@ interface Dash {
   per_kelas: { kelas: string; saldo: number; jumlah: number }[];
   terakhir: { id: string; no_bukti: string; waktu: string; jenis: JenisTrx; debit: number; kredit: number; status: StatusTrx; nasabah_nama: string; kelas_nama: string | null; petugas_nama: string | null }[];
   top_penabung: { nama: string; kelas_nama: string | null; saldo: number }[];
+}
+
+/** Kartu "tugas hari ini" yang bisa diklik + tombol besar */
+function TugasHariIni({ menunggu }: { menunggu: number }) {
+  const { profile, sekolah } = useAuth();
+  const p = sekolah.pengaturan;
+  const ops = profile?.peran === 'super_admin' || profile?.peran === 'petugas';
+  const notif = usePemberitahuan();
+  const hari = isoDate();
+  const modeTulis = p.fitur.cetak_buku && p.mode_buku !== 'cetak';
+  const info = useData(async () => {
+    if (!ops) return null;
+    const [kelas, setor, belumTulis] = await Promise.all([
+      getKelas(),
+      ambilSemua<{ kelas_id: string | null }>((a, b) => supabase.from('transaksi').select('kelas_id').eq('tanggal', hari).eq('status', 'sukses').eq('jenis', 'setor').range(a, b), 20000),
+      modeTulis ? ambilSemua<{ rekening_id: string }>((a, b) => supabase.from('transaksi').select('rekening_id').eq('status', 'sukses').eq('dicetak', false).range(a, b), 100000) : Promise.resolve([]),
+    ]);
+    const sudah = new Set(setor.map((x) => x.kelas_id));
+    return { kelas: kelas.length, belumSetor: kelas.filter((k) => !sudah.has(k.id)).map((k) => k.nama), bukuBelum: new Set(belumTulis.map((x) => x.rekening_id)).size };
+  }, [ops, hari, modeTulis]);
+
+  const akhir = notif.akhirBerikut;
+  const sisaHari = akhir ? Math.round((new Date(akhir + 'T00:00:00').getTime() - new Date(hari + 'T00:00:00').getTime()) / 86400000) : null;
+  const d = info.data;
+  const kartu: { id: string; label: string; nilai: string; aksi: string; to: string; icon: Parameters<typeof Icon>[0]['name']; tone: string; sorot?: boolean }[] = [];
+  if (ops && d && d.kelas) {
+    kartu.push(d.belumSetor.length
+      ? { id: 'kelas', label: 'Kelas belum setor hari ini', nilai: d.belumSetor.slice(0, 2).join(', ') + (d.belumSetor.length > 2 ? ` +${d.belumSetor.length - 2}` : ''), aksi: 'Buka setoran kolektif →', to: '/kolektif', icon: 'layers', tone: 'tone-primary' }
+      : { id: 'kelas', label: 'Setoran hari ini', nilai: 'Semua kelas ✓', aksi: 'Lihat riwayat →', to: '/riwayat', icon: 'layers', tone: 'tone-green' });
+  }
+  if (ops && modeTulis && d) kartu.push({ id: 'buku', label: 'Buku belum ditulis', nilai: d.bukuBelum ? `${d.bukuBelum} siswa` : 'Lengkap ✓', aksi: d.bukuBelum ? 'Lihat daftar →' : 'Buka buku tabungan →', to: '/cetak-buku', icon: 'book', tone: d.bukuBelum ? 'tone-gold' : 'tone-green' });
+  if (p.fitur.persetujuan) kartu.push({ id: 'tarik', label: 'Penarikan menunggu', nilai: menunggu ? `${menunggu} pengajuan` : 'Tidak ada', aksi: menunggu ? 'Proses sekarang →' : 'Buka persetujuan →', to: '/persetujuan', icon: 'out', tone: menunggu ? 'tone-red' : 'tone-sky' });
+  if (p.mode_tutup_kas === 'periode' && p.periode_tutup_kas !== 'bebas') {
+    kartu.push(notif.jatuhTempo
+      ? { id: 'kas', label: judulTutupKas(p), nilai: 'Sudah waktunya', aksi: 'Tutup kas sekarang →', to: '/tutup-kas', icon: 'lock', tone: 'tone-gold', sorot: true }
+      : { id: 'kas', label: judulTutupKas(p), nilai: akhir ? tanggalHari(akhir).split(' ').slice(0, 3).join(' ') : '-', aksi: sisaHari === 0 ? 'Hari ini →' : sisaHari ? `${sisaHari} hari lagi →` : 'Buka tutup kas →', to: '/tutup-kas', icon: 'lock', tone: 'tone-primary', sorot: true });
+  } else {
+    kartu.push({ id: 'kas', label: 'Tutup kas harian', nilai: 'Hari ini', aksi: 'Buka tutup kas →', to: '/tutup-kas', icon: 'lock', tone: 'tone-primary', sorot: true });
+  }
+
+  return (
+    <div className="stack" style={{ gap: 14 }} id="tugas-hari-ini">
+      <div className="tugas-grid">
+        {kartu.map((k) => (
+          <Link key={k.id} to={k.to} className={'tugas-kartu' + (k.sorot ? ' sorot' : '')} id={'tugas-' + k.id}>
+            <span className={'stat-ico ' + k.tone} style={{ width: 38, height: 38, borderRadius: 11 }}><Icon name={k.icon} size={18} /></span>
+            <span className="xs muted">{k.label}</span>
+            <span className="tugas-nilai">{k.nilai}</span>
+            <span className="xs tugas-aksi">{k.aksi}</span>
+          </Link>
+        ))}
+      </div>
+      {ops ? (
+        <div className="aksi-besar">
+          <Link to="/scan" className="btn btn-lg aksi-utama" id="aksi-scan"><Icon name="scan" size={22} /> Scan buku &amp; setor</Link>
+          <Link to="/kolektif" className="btn btn-secondary btn-lg"><Icon name="layers" size={22} /> Setoran satu kelas</Link>
+          <Link to="/transaksi?mode=tarik" className="btn btn-secondary btn-lg"><Icon name="out" size={22} /> Penarikan</Link>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export function DashboardPage() {
@@ -48,14 +111,7 @@ export function DashboardPage() {
     <>
       <PageHead
         title={`Assalamu'alaikum, ${profile?.nama?.split(' ')[0] ?? ''}`}
-        desc={tanggalHari(new Date())}
-        actions={ops ? (
-          <>
-            <Link to="/transaksi?mode=setor" className="btn btn-success"><Icon name="in" /> Setoran</Link>
-            <Link to="/transaksi?mode=tarik" className="btn btn-danger"><Icon name="out" /> Penarikan</Link>
-            <Link to="/kolektif" className="btn btn-secondary"><Icon name="layers" /> Kolektif</Link>
-          </>
-        ) : null}
+        desc={`${tanggalHari(new Date())}${ops ? ' · ini yang perlu dikerjakan hari ini' : ''}`}
       />
       {contoh.data ? (
         <div style={{ marginBottom: 14 }}>
@@ -66,11 +122,7 @@ export function DashboardPage() {
       {loading && !data ? <Loading /> : null}
       {data ? (
         <div className="stack" style={{ gap: 18 }}>
-          {data.menunggu > 0 ? (
-            <Alert tone="warn">
-              Ada <b>{data.menunggu}</b> penarikan menunggu persetujuan. <Link to="/persetujuan">Lihat sekarang →</Link>
-            </Alert>
-          ) : null}
+          <TugasHariIni menunggu={data.menunggu} />
           {backup.data && backup.data.aktif && (backup.data.hari === null || backup.data.hari > 8) ? (
             <Alert tone="warn">
               {backup.data.hari === null ? 'Backup otomatis ke Google Drive belum pernah berhasil.' : `Backup otomatis terakhir berhasil ${backup.data.hari} hari lalu.`} <Link to="/backup">Periksa backup →</Link>

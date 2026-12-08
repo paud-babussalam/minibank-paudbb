@@ -15,6 +15,7 @@ import { Icon } from '../components/Icon';
 import { LABEL_JANGKA, NAMA_HARI } from '../lib/periodeKas';
 import { Kop } from '../print/Kop';
 import { LOGO_DEFAULT } from '../lib/logo';
+import { DAFTAR_TEMA } from '../lib/tema';
 
 /* ------------------ Pengguna ------------------ */
 export function PenggunaPage() {
@@ -153,6 +154,9 @@ export function PengaturanPage() {
         <Card>
           <div className="form-grid">
             <Field label="Nama sekolah" className="full"><Input value={s.nama} onChange={setF('nama')} id="set-nama" /></Field>
+            <Field label="Tema warna bawaan sekolah" hint="Dipakai semua perangkat yang belum memilih tema sendiri, juga halaman login & portal orang tua" className="full">
+              <Select value={p.tema} onChange={(v) => setPg('tema', v)} options={DAFTAR_TEMA.map((t) => ({ value: t.id, label: `${t.nama} — ${t.ket}` }))} id="set-tema" />
+            </Field>
             <Field label="Kop surat — baris 1" className="full"><Input value={p.kop_judul} onChange={(v) => setPg('kop_judul', v)} id="set-kop1" /></Field>
             <Field label="Kop surat — baris 2 (desa, kecamatan, kabupaten)" className="full"><Input value={p.kop_wilayah} onChange={(v) => setPg('kop_wilayah', v)} id="set-kop2" /></Field>
             <Field label="NPSN"><Input value={s.npsn || ''} onChange={setF('npsn')} /></Field>

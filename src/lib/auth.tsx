@@ -3,6 +3,7 @@ import { supabase, supabaseConfigured } from './supabase';
 import type { Profile, Sekolah, Pengaturan, Fitur } from './types';
 import { navigate } from './router';
 import { setZona } from './format';
+import { setTemaSekolah } from './tema';
 
 export const DEFAULT_FITUR: Fitur = {
   slip_setoran: true,
@@ -44,6 +45,7 @@ export const DEFAULT_PENGATURAN: Pengaturan = {
   kop_judul: 'PENDIDIKAN ANAK USIA DINI ( PAUD ) PAUD BABUSSALAM',
   kop_wilayah: 'Desa Senggigi Kecamatan Batulayar Kabupaten Lombok Barat',
   mode_buku: 'tulis',
+  tema: 'tosca',
   cetak_buku: {
     margin_atas_mm: 22,
     margin_kiri_mm: 8,
@@ -127,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sekolah, setSekolah] = useState<Sekolah>(SEKOLAH_KOSONG);
   const [recovery, setRecovery] = useState(false);
   useEffect(() => setZona(sekolah.pengaturan.zona_waktu), [sekolah.pengaturan.zona_waktu]);
+  useEffect(() => setTemaSekolah(sekolah.pengaturan.tema), [sekolah.pengaturan.tema]);
 
   const loadSekolahPublik = useCallback(async () => {
     const { data } = await supabase.rpc('fn_info_sekolah');
