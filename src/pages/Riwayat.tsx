@@ -8,6 +8,7 @@ import { toast } from '../lib/toast';
 import { JENIS_LABEL, type HasilTransaksi, type Profile, type Transaksi } from '../lib/types';
 import { unduhXlsx } from '../lib/xlsx';
 import { cetakKuitansi } from '../print/Kuitansi';
+import { TombolKuitansi } from '../components/TombolKuitansi';
 import { Alert, Badge, Button, Card, Empty, Input, Loading, PageHead, Select, confirmDialog } from '../components/ui';
 
 const PER = 30;
@@ -99,9 +100,9 @@ export function RiwayatPage() {
   const bisaBatal = (t: Transaksi) =>
     bolehBatal && t.petugas_id === userId && t.jenis !== 'koreksi' && !t.dikoreksi && (t.status === 'sukses' || t.status === 'menunggu') && isoDate(new Date(t.diajukan_pada)) === isoDate();
 
-  const cetakUlang = async (t: Transaksi) => {
+  const hasilUntukCetak = async (t: Transaksi) => {
     const { data } = await supabase.from('rekening').select('saldo').eq('id', t.rekening_id).maybeSingle();
-    void cetakKuitansi(keHasil(t, Number((data as { saldo: number } | null)?.saldo ?? t.saldo_setelah ?? 0)), sekolah);
+    return keHasil(t, Number((data as { saldo: number } | null)?.saldo ?? t.saldo_setelah ?? 0));
   };
 
   const ekspor = async () => {
@@ -157,7 +158,7 @@ export function RiwayatPage() {
                     <td className="num">{t.saldo_setelah === null ? '-' : rupiah(t.saldo_setelah)}</td>
                     <td className="small">{t.petugas_nama || '-'}</td>
                     <td className="right nowrap">
-                      <Button size="sm" variant="ghost" icon="printer" title="Cetak kuitansi" onClick={() => void cetakUlang(t)} />
+                      <TombolKuitansi kecil ambil={() => hasilUntukCetak(t)} />
                       {bisaBatal(t) ? <Button size="sm" variant="ghost" icon="x" title="Batalkan (transaksi saya hari ini)" onClick={() => void batal(t)} /> : null}
                       {admin && !bisaBatal(t) && t.status === 'sukses' && !t.dikoreksi && t.jenis !== 'koreksi' ? <Button size="sm" variant="ghost" icon="undo" title="Koreksi" onClick={() => void koreksi(t)} /> : null}
                     </td>

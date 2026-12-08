@@ -5,11 +5,11 @@ import { rupiah, terbilang, errMsg, tanggalWaktu, isoDate, tambahHari, tanggal a
 import { cekSebelumSetor } from '../lib/cekSetoran';
 import { toast } from '../lib/toast';
 import { JENIS_LABEL, type HasilTransaksi, type JenisTrx, type Nasabah } from '../lib/types';
-import { cetakKuitansi } from '../print/Kuitansi';
 import { Alert, Avatar, Badge, Button, Field, Input, MoneyInput, Seg } from './ui';
 import { Icon } from './Icon';
 import { TulisBuku } from './TulisBuku';
 import { PesanWA } from './PesanWA';
+import { TombolKuitansi } from './TombolKuitansi';
 
 export type ModeTrx = 'setor' | 'tarik';
 
@@ -139,7 +139,7 @@ export function FormTransaksi({ nasabah, mode, onMode, onDone, onBaru, showMutas
           <TulisBuku rekeningId={hasil.rekening_id} ringkas />
         ) : null}
         <div className="row">
-          <Button icon="printer" onClick={() => void cetakKuitansi(hasil, sekolah)} id="btn-cetak-kuitansi">Cetak kuitansi</Button>
+          <TombolKuitansi ambil={() => hasil} label="Cetak kuitansi" id="btn-cetak-kuitansi" />
           <PesanWA hp={nasabah.hp_wali} pesan={pesanWa} labelKirim="WhatsApp wali" id="btn-salin-pesan" />
           {onBaru ? <Button variant="secondary" icon="plus" onClick={onBaru} id="btn-trx-baru">Transaksi baru</Button> : null}
           <Button variant="ghost" onClick={() => { setHasil(null); setNominal(0); }}>Lagi untuk {nasabah.panggilan || nasabah.nama.split(' ')[0]}</Button>

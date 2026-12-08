@@ -190,7 +190,7 @@ export function PengaturanPage() {
               <Select value={p.zona_waktu} onChange={(v) => setPg('zona_waktu', v)} options={[{ value: 'Asia/Jakarta', label: 'WIB — Asia/Jakarta' }, { value: 'Asia/Makassar', label: 'WITA — Asia/Makassar' }, { value: 'Asia/Jayapura', label: 'WIT — Asia/Jayapura' }]} />
             </Field>
             <Field label="Ukuran kuitansi">
-              <Select value={p.ukuran_struk} onChange={(v) => setPg('ukuran_struk', v as Pengaturan['ukuran_struk'])} options={[{ value: '58', label: 'Thermal 58 mm' }, { value: '80', label: 'Thermal 80 mm' }, { value: 'A6', label: 'A6 (printer biasa)' }]} />
+              <Select value={p.ukuran_struk} onChange={(v) => setPg('ukuran_struk', v as Pengaturan['ukuran_struk'])} options={[{ value: '58', label: 'Thermal 58 mm' }, { value: '80', label: 'Thermal 80 mm' }, { value: 'A5', label: 'Kuitansi A5 resmi (printer biasa)' }, { value: 'A6', label: 'A6 model struk (printer biasa)' }]} />
             </Field>
           </div>
         </Card>

@@ -461,3 +461,13 @@ html[data-theme='dark'] .print-preview { background: #1e293b; }
 @media (max-width: 640px) { .aksi-besar { grid-template-columns: minmax(0, 1fr); } .aksi-besar .btn { height: 54px; } .tugas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .tugas-kartu { padding: 12px; } .tugas-nilai { font-size: 1.1rem; } }
 
 .celengan-pesan { background: var(--green-50); color: var(--green); border-radius: 8px; padding: 6px 9px; margin-top: 2px; }
+
+/* Tombol kuitansi dengan pilihan format */
+.btn-gabung { display: inline-flex; }
+.btn-gabung > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.btn-gabung > .btn-panah { border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 0 9px; border-left: 1px solid rgba(255, 255, 255, 0.35); }
+.btn-gabung > .btn-ghost.btn-panah { border-left: 0; width: 22px; padding: 0; }
+.tombol-kuitansi .dropdown { text-align: left; }
+.menu-pilih { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; text-align: left; }
+.menu-pilih:hover { border-color: var(--border-strong); }
+.menu-pilih.aktif { border-color: var(--primary); background: var(--primary-50); }

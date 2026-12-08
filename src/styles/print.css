@@ -118,3 +118,16 @@ table.ptable { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
 .lap-rapat .ttd-space { height: 13mm; }
 .lap-rapat .ptable tr { break-inside: avoid; }
 .lap-rapat .ttd-row { break-inside: avoid; }
+
+/* Kuitansi resmi A5 (printer biasa) */
+.kuitansi-a5 { font-size: 10pt; color: #000; }
+.kuitansi-a5 .kop { margin-bottom: 2mm; }
+.ka5-tabel { width: 100%; border-collapse: collapse; font-size: 10pt; }
+.ka5-tabel td { padding: 0.8mm 1mm; vertical-align: top; }
+.ka5-tabel td:nth-child(1), .ka5-tabel td:nth-child(3) { width: 26mm; white-space: nowrap; }
+.ka5-nominal { display: flex; justify-content: space-between; align-items: center; border: 0.4mm solid #000; border-radius: 1.5mm; padding: 2.5mm 4mm; margin: 3mm 0 1.5mm; font-size: 11pt; }
+.ka5-nominal b { font-size: 15pt; }
+.ka5-terbilang { font-size: 9.5pt; }
+.ka5-bawah { display: flex; justify-content: space-between; gap: 6mm; margin-top: 2mm; font-size: 9.5pt; }
+.kuitansi-a5 .ttd-row { margin-top: 4mm; }
+.kuitansi-a5 .ttd-space { height: 14mm; }

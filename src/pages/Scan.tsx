@@ -11,6 +11,7 @@ import { ScanInput, beep } from '../components/Scanner';
 import { tandaiDitulis } from '../components/TulisBuku';
 import { FormTransaksi, KartuNasabahMini, type ModeTrx } from '../components/FormTransaksi';
 import { cetakKuitansi } from '../print/Kuitansi';
+import { TombolKuitansi } from '../components/TombolKuitansi';
 import { Icon } from '../components/Icon';
 
 async function cariKode(kode: string): Promise<Nasabah | null> {
@@ -239,7 +240,7 @@ export function ScanBeruntunPage() {
                         )}
                       </td>
                     ) : null}
-                    <td className="right"><Button size="sm" variant="ghost" icon="printer" title="Cetak kuitansi" onClick={() => void cetakKuitansi(l.hasil, sekolah)} /></td>
+                    <td className="right"><TombolKuitansi kecil ambil={() => l.hasil} /></td>
                   </tr>
                 ))}
               </tbody>

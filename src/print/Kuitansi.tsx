@@ -3,7 +3,8 @@ import { JENIS_LABEL } from '../lib/types';
 import { rupiah, tanggalWaktu, terbilang } from '../lib/format';
 import { cetak } from '../lib/print';
 import { logoSekolah } from '../lib/logo';
-import { barisKop } from './Kop';
+import { barisKop, Kop, TtdRow } from './Kop';
+import { tanggal } from '../lib/format';
 
 function Isi({ t, sekolah }: { t: HasilTransaksi; sekolah: Sekolah }) {
   const k = barisKop(sekolah);
@@ -39,7 +40,44 @@ function Isi({ t, sekolah }: { t: HasilTransaksi; sekolah: Sekolah }) {
   );
 }
 
-export function KuitansiSheet({ t, sekolah, ukuran }: { t: HasilTransaksi; sekolah: Sekolah; ukuran: '58' | '80' | 'A6' }) {
+/** Kuitansi resmi setengah A4 (A5 mendatar) untuk printer biasa: kop surat + tanda tangan */
+function KuitansiA5({ t, sekolah }: { t: HasilTransaksi; sekolah: Sekolah }) {
+  const masuk = Number(t.kredit) > 0;
+  const nominal = masuk ? t.kredit : t.debit;
+  const judul = (t.status === 'menunggu' ? 'BUKTI PENGAJUAN ' : 'KUITANSI ') + JENIS_LABEL[t.jenis].toUpperCase() + ' TABUNGAN';
+  return (
+    <div className="sheet kuitansi-a5" style={{ width: '190mm' }}>
+      <Kop sekolah={sekolah} kecil />
+      <div className="doc-title" style={{ fontSize: '12pt', margin: '1mm 0 3mm' }}>{judul}</div>
+      <table className="ka5-tabel">
+        <tbody>
+          <tr><td>No. bukti</td><td>: <b>{t.no_bukti}</b></td><td>Tanggal</td><td>: {tanggalWaktu(t.waktu)}</td></tr>
+          <tr><td>Nama siswa</td><td>: <b>{t.nasabah_nama}</b></td><td>No. rekening</td><td>: {t.no_rekening}</td></tr>
+          <tr><td>Kelas</td><td>: {t.kelas_nama || '-'}</td><td>{t.tanggal ? 'Tgl terima' : ''}</td><td>{t.tanggal ? ': ' + tanggal(t.tanggal) : ''}</td></tr>
+        </tbody>
+      </table>
+      <div className="ka5-nominal">
+        <span>{masuk ? 'Jumlah setoran' : 'Jumlah penarikan'}</span>
+        <b>{rupiah(nominal)}</b>
+      </div>
+      <div className="ka5-terbilang">Terbilang: <i>{terbilang(nominal)}</i></div>
+      <div className="ka5-bawah">
+        <span>{t.status === 'sukses' ? <>Saldo setelah transaksi: <b>{rupiah(t.saldo_setelah)}</b></> : <b>Status: menunggu persetujuan</b>}</span>
+        {t.keterangan ? <span>Ket: {t.keterangan}</span> : null}
+      </div>
+      <TtdRow
+        kota={sekolah.kota}
+        tanggal={tanggal(t.waktu)}
+        items={[{ jabatan: masuk ? 'Penyetor (wali/siswa)' : 'Penerima (wali/siswa)' }, { jabatan: 'Petugas', nama: t.petugas_nama }]}
+      />
+    </div>
+  );
+}
+
+export type UkuranKuitansi = '58' | '80' | 'A6' | 'A5';
+
+export function KuitansiSheet({ t, sekolah, ukuran }: { t: HasilTransaksi; sekolah: Sekolah; ukuran: UkuranKuitansi }) {
+  if (ukuran === 'A5') return <KuitansiA5 t={t} sekolah={sekolah} />;
   const w = ukuran === 'A6' ? '105mm' : ukuran + 'mm';
   return (
     <div className="sheet struk" style={{ width: w, fontSize: ukuran === '58' ? '8pt' : '9pt', padding: ukuran === 'A6' ? '6mm 8mm' : '2mm 3mm' }}>
@@ -48,11 +86,29 @@ export function KuitansiSheet({ t, sekolah, ukuran }: { t: HasilTransaksi; sekol
   );
 }
 
-export function cetakKuitansi(t: HasilTransaksi, sekolah: Sekolah, ukuran?: '58' | '80' | 'A6') {
-  const u = ukuran || sekolah.pengaturan.ukuran_struk || '58';
+/** Format kuitansi terakhir yang dipilih di perangkat ini (bawaan: pengaturan sekolah) */
+export function ukuranKuitansi(sekolah: Sekolah): UkuranKuitansi {
+  try {
+    const v = localStorage.getItem('mb-kuitansi');
+    if (v === '58' || v === '80' || v === 'A6' || v === 'A5') return v;
+  } catch {
+    /* abaikan */
+  }
+  return sekolah.pengaturan.ukuran_struk || '58';
+}
+
+export function cetakKuitansi(t: HasilTransaksi, sekolah: Sekolah, ukuran?: UkuranKuitansi) {
+  const u = ukuran || ukuranKuitansi(sekolah);
+  if (ukuran) {
+    try {
+      localStorage.setItem('mb-kuitansi', ukuran);
+    } catch {
+      /* abaikan */
+    }
+  }
   return cetak(<KuitansiSheet t={t} sekolah={sekolah} ukuran={u} />, {
-    size: u === 'A6' ? 'A6' : `${u}mm auto`,
-    margin: u === 'A6' ? '0' : '0',
+    size: u === 'A5' ? 'A5 landscape' : u === 'A6' ? 'A6' : `${u}mm auto`,
+    margin: u === 'A5' ? '8mm 10mm' : '0',
     title: t.no_bukti,
   });
 }

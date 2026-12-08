@@ -70,7 +70,7 @@ export interface Pengaturan {
   batas_tarik_persetujuan: number;
   saldo_minimal: number;
   nominal_cepat: number[];
-  ukuran_struk: '58' | '80' | 'A6';
+  ukuran_struk: '58' | '80' | 'A6' | 'A5';
   pesan_amplop: string;
   ukuran_amplop: string;
   amplop_kustom: { lebar: number; tinggi: number };
