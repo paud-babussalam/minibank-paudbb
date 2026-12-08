@@ -292,7 +292,7 @@ export function KasBankPage() {
       <PageHead title="Kas Bank / Brankas" desc="Catat uang tunai yang diserahkan guru ke Kepala Sekolah, brankas, atau rekening bank sekolah — agar uang yang dipegang guru selalu jelas." />
       <div className="grid grid-3">
         <Stat label="Total saldo tabungan siswa" value={rupiah(posisi.data?.total ?? 0)} icon="wallet" />
-        <Stat label="Kas di tangan (tunai)" value={rupiah(posisi.data?.tangan ?? 0)} icon="piggy" tone="gold" />
+        <Stat label="Kas di tangan (tunai)" value={rupiah(posisi.data?.tangan ?? 0)} icon="celengan" tone="gold" />
         <Stat label="Disimpan di bank/brankas" value={rupiah(posisi.data?.bank ?? 0)} icon="bank" tone="sky" />
       </div>
       <div className="grid grid-12 mt-2">

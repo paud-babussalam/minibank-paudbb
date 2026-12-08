@@ -186,6 +186,12 @@ export function Layout({ children, onScan }: LayoutProps) {
     setTemaOpen(false);
   }, [loc.path]);
 
+  // Buka otomatis "Lainnya" saat masuk halaman yang ada di dalamnya (tetap bisa ditutup)
+  useEffect(() => {
+    if (lainnyaAktif) setLainnyaOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loc.path]);
+
   useEffect(() => {
     let alive = true;
     const load = () =>
@@ -220,7 +226,7 @@ export function Layout({ children, onScan }: LayoutProps) {
   const boleh = (it: MenuItem) => !!peran && it.roles.includes(peran) && (!it.fitur || fitur[it.fitur]);
   const tampilUtama = (it: MenuItem) => it.utama || (it.badgeKey === 'persetujuan' && pending > 0);
   const lainnyaAktif = ringkas && MENU.some((g) => g.items.some((it) => boleh(it) && !tampilUtama(it) && isActive(it.path)));
-  const bukaLainnya = lainnyaOpen || lainnyaAktif;
+  const bukaLainnya = lainnyaOpen;
 
   const kasLebih = p.batas_kas_tangan > 0 && kasTangan > p.batas_kas_tangan;
   const notif: { id: string; tone: 'warn' | 'error' | 'info'; judul: string; isi: string; to: string }[] = [];

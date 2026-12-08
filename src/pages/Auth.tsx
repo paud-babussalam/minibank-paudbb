@@ -92,7 +92,7 @@ export function LoginPage() {
           <>
             <div className="divider" />
             <Link to="/portal" className="btn btn-secondary btn-block">
-              <Icon name="piggy" /> Portal Cek Tabungan (Siswa / Wali)
+              <Icon name="celengan" /> Portal Cek Tabungan (Siswa / Wali)
             </Link>
           </>
         ) : null}

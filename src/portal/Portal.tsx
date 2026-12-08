@@ -114,7 +114,7 @@ function PortalLogin({ onLogin }: { onLogin: (t: string) => void }) {
         <Card>
           <form className="stack" onSubmit={submit}>
             <div className="center">
-              <div className="stat-ico tone-gold" style={{ margin: '0 auto 8px', width: 60, height: 60, borderRadius: 18 }}><Icon name="piggy" size={30} /></div>
+              <div className="stat-ico tone-gold" style={{ margin: '0 auto 8px', width: 60, height: 60, borderRadius: 18 }}><Icon name="celengan" size={30} /></div>
               <h2>Cek Tabungan Ananda</h2>
               <p className="muted small mt-1">Masukkan nomor rekening (tertera di buku/kartu tabungan) dan PIN 6 digit.</p>
             </div>
@@ -356,7 +356,7 @@ function TargetModal({ open, token, awal, onClose, onDone }: { open: boolean; to
 }
 
 
-/** Cincin kemajuan target dengan gambar celengan di tengah */
+/** Cincin kemajuan target dengan gambar celengan berkubah di tengah */
 function Celengan({ persen }: { persen: number }) {
   const r = 40;
   const kel = 2 * Math.PI * r;
@@ -365,10 +365,8 @@ function Celengan({ persen }: { persen: number }) {
     <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label={`Target tercapai ${persen.toFixed(0)} persen`} style={{ flex: 'none' }}>
       <circle cx="48" cy="48" r={r} fill="none" stroke="var(--primary-50)" strokeWidth="9" />
       <circle cx="48" cy="48" r={r} fill="none" stroke="var(--primary)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${isi} ${kel}`} transform="rotate(-90 48 48)" />
-      <g transform="translate(27 30)" fill="none" stroke="var(--primary)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round">
-        <path d="M8 10c3-5 10-7 17-6 7 1 12 5 13 11h3v7h-4c-1 3-3 5-5 6v5h-6v-3h-9v3H11v-6c-4-3-6-7-5-11z" />
-        <path d="M18 4h8" />
-        <circle cx="31" cy="13" r="0.9" fill="var(--primary)" />
+      <g transform="translate(27.6 27.6) scale(1.7)" fill="none" stroke="var(--primary)" strokeWidth="1.45" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M12 2.5v1.8M7 10a5 5 0 0 1 10 0M4.5 10h15M5.5 10v9.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V10M10.2 12.8h3.6M9.5 20.5v-2a2.5 2.5 0 0 1 5 0v2" />
       </g>
     </svg>
   );
