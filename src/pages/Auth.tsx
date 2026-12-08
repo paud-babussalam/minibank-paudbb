@@ -6,6 +6,7 @@ import { pesanError } from '../lib/api';
 import { Alert, Button, Field, Input } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { logoSekolah } from '../lib/logo';
+import { TombolPasang } from '../components/TombolPasang';
 
 function AuthShell({ children, title, desc }: { children: ReactNode; title: string; desc?: string }) {
   const { sekolah } = useAuth();
@@ -47,6 +48,7 @@ function AuthShell({ children, title, desc }: { children: ReactNode; title: stri
           ) : null}
           {children}
         </div>
+        <div className="auth-pasang"><TombolPasang block /></div>
         <div className="auth-copy-hp">© {new Date().getFullYear()} {sekolah.nama} · Mini Bank Tabungan Siswa</div>
       </div>
     </div>

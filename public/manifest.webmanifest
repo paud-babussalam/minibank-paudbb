@@ -1,16 +1,24 @@
 {
-  "name": "Tabungan PAUD Babussalam",
-  "short_name": "Tabungan",
-  "description": "Cek saldo tabungan siswa PAUD Babussalam",
-  "start_url": "./#/portal",
+  "id": "./",
+  "name": "Mini Bank PAUD Babussalam",
+  "short_name": "Mini Bank",
+  "description": "Aplikasi tabungan siswa PAUD Babussalam: setoran, scan buku tabungan, laporan, dan cek saldo untuk wali murid.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#F8FAFC",
   "theme_color": "#0F766E",
   "lang": "id",
+  "categories": ["education", "finance"],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Scan Buku Tabungan", "short_name": "Scan", "url": "./#/scan", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Setoran Kolektif", "short_name": "Kolektif", "url": "./#/kolektif", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Portal Cek Tabungan (Wali)", "short_name": "Portal", "url": "./#/portal", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

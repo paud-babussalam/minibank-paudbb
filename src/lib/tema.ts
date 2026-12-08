@@ -33,7 +33,12 @@ export function temaAktif(): string {
 }
 
 export function terapkanTema() {
-  document.documentElement.setAttribute('data-tema', temaAktif());
+  const id = temaAktif();
+  document.documentElement.setAttribute('data-tema', id);
+  // warna bilah judul aplikasi terpasang / browser HP mengikuti tema
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const t = DAFTAR_TEMA.find((x) => x.id === id);
+  if (meta && t) meta.setAttribute('content', id === 'babussalam' ? '#13306a' : t.warna[0]);
 }
 
 export function setTemaSekolah(id: string | null | undefined) {

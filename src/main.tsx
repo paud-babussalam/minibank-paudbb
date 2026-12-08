@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import './styles/app.css';
 import './styles/print.css';
 import { App } from './App';
+import { siapkanPasang } from './lib/pasang';
+
+siapkanPasang();
 
 try {
   document.documentElement.setAttribute('data-theme', localStorage.getItem('mb-theme') || 'light');

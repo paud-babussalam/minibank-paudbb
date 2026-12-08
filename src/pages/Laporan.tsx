@@ -12,6 +12,7 @@ import { Alert, Button, Card, Field, Input, Loading, PageHead, Select } from '..
 import { NasabahPicker } from '../components/NasabahPicker';
 import { BarChart } from '../components/charts';
 import { LaporanSheet, type LapData } from '../print/LaporanSheet';
+import { StrukLaporan } from '../print/StrukLaporan';
 import { Icon, type IconName } from '../components/Icon';
 
 type Jenis = 'harian' | 'kas' | 'mutasi' | 'koran_kelas' | 'rekap_kelas' | 'rekap_nasabah' | 'periode' | 'penarikan' | 'nasabah' | 'petugas' | 'tahunan' | 'rekonsiliasi';
@@ -352,6 +353,13 @@ export function LaporanPage() {
     void cetak(<LaporanSheet d={data} sekolah={sekolah} petugas={profile?.nama} peran={profile?.peran} />, { size: data.landscape ? 'A4 landscape' : 'A4', title: data.judul });
   };
 
+  const ukStruk: '58' | '80' = sekolah.pengaturan.ukuran_struk === '80' ? '80' : '58';
+  const doStruk = () => {
+    const list = jenis === 'koran_kelas' && koran ? koran : data ? [data] : [];
+    if (!list.length) return;
+    void cetak(<StrukLaporan list={list} sekolah={sekolah} petugas={profile?.nama} ukuran={ukStruk} />, { size: `${ukStruk}mm auto`, margin: '0', title: 'Struk-' + list[0].judul });
+  };
+
   const doExcel = () => {
     if (!data) return;
     const toCell = (v: unknown): Cell => (typeof v === 'number' ? v : v === null || v === undefined ? '' : String(v));
@@ -388,6 +396,7 @@ export function LaporanPage() {
         actions={
           <>
             <Button variant="secondary" icon="sheet" onClick={doExcel} disabled={!data} id="btn-excel">Ekspor Excel</Button>
+            <Button variant="secondary" icon="printer" onClick={doStruk} disabled={!data} id="btn-struk" title={`Cetak di printer thermal ${ukStruk} mm (ukuran diatur di Pengaturan > Transaksi)`}>Struk {ukStruk} mm</Button>
             <Button icon="printer" onClick={doCetak} disabled={!data} id="btn-cetak">Cetak / PDF</Button>
           </>
         }

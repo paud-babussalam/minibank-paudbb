@@ -8,6 +8,7 @@ import { cetak } from '../lib/print';
 import { Alert, Button, Card, Empty, Field, Input, Loading, Modal, MoneyInput } from '../components/ui';
 import { LineChart } from '../components/charts';
 import { Icon } from '../components/Icon';
+import { TombolPasang } from '../components/TombolPasang';
 import { Kop } from '../print/Kop';
 import { logoSekolah } from '../lib/logo';
 
@@ -128,6 +129,7 @@ function PortalLogin({ onLogin }: { onLogin: (t: string) => void }) {
           </form>
         </Card>
         <p className="center xs muted mt-2">Lupa PIN? Hubungi petugas tabungan di sekolah untuk reset PIN.</p>
+        <div className="mt-2"><TombolPasang block label="Pasang aplikasi di HP" /></div>
       </div>
     </>
   );
@@ -298,6 +300,7 @@ function PortalHome({ token, onLogout, onExpired }: { token: string; onLogout: (
         <p className="center xs muted">Tabungan dibuka {tanggal(d.dibuka_pada)} · {sekolah.nama}</p>
       </div>
       <GantiPin open={pinOpen} wajib={d.harus_ganti} token={token} onClose={() => setPinOpen(false)} onDone={() => { setPinOpen(false); setTick((t) => t + 1); }} />
+      <div className="portal-body" style={{ paddingTop: 0 }}><TombolPasang block label="Pasang aplikasi di HP" /></div>
       <TargetModal open={targetOpen} token={token} awal={Number(d.target || 0)} onClose={() => setTargetOpen(false)} onDone={() => { setTargetOpen(false); setTick((t) => t + 1); }} />
     </>
   );

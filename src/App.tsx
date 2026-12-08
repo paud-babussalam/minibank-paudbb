@@ -5,6 +5,7 @@ import { matchPath, navigate, useLocation } from './lib/router';
 import { bolehAkses, fiturAktif } from './lib/menu';
 import { Alert, ConfirmHost, Loading } from './components/ui';
 import { Layout } from './components/Layout';
+import { sudahTerpasang } from './lib/pasang';
 import { DaftarPage, LoginPage, LupaPasswordPage, MenungguAktivasi, ResetPasswordPage } from './pages/Auth';
 import { DashboardPage } from './pages/Dashboard';
 import { NasabahListPage } from './pages/Nasabah';
@@ -76,6 +77,28 @@ function Router() {
   useEffect(() => {
     if (userId && profile?.aktif && (p === '/login' || p === '/daftar' || p === '/lupa-password')) navigate('/', true);
   }, [userId, profile, p]);
+
+  // Aplikasi terpasang dibuka oleh wali (sudah pernah masuk portal, bukan petugas): langsung ke portal
+  useEffect(() => {
+    if (!ready || userId || (p !== '/' && p !== '/login')) return;
+    let wali = false;
+    try {
+      wali = !!localStorage.getItem('mb-portal-token') || localStorage.getItem('mb-terakhir') === 'portal';
+    } catch {
+      /* abaikan */
+    }
+    if (wali && sudahTerpasang()) navigate('/portal', true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, userId]);
+
+  useEffect(() => {
+    try {
+      if (p === '/portal' || p.startsWith('/portal/')) localStorage.setItem('mb-terakhir', 'portal');
+      else if (userId) localStorage.setItem('mb-terakhir', 'petugas');
+    } catch {
+      /* abaikan */
+    }
+  }, [p, userId]);
 
   if (p === '/portal' || p.startsWith('/portal/')) return ready ? <PortalApp /> : null;
   if (!ready) return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><Loading text="Menyiapkan aplikasi…" /></div>;

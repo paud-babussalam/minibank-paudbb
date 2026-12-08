@@ -24,6 +24,8 @@ export interface LapData {
   rapat?: boolean;
   /** kolom tanda tangan pengganti bawaan */
   ttd?: TtdItem[];
+  /** kolom untuk struk thermal: indeks kolom teks & angka (bawaan: dipilih otomatis) */
+  struk?: { teks: number[]; angka: number[] };
 }
 
 function fmt(v: Nilai, t?: TipeKol): string {

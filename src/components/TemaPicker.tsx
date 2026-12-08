@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { Icon } from './Icon';
 import { useAuth } from '../lib/auth';
+import { TombolPasang } from './TombolPasang';
 import { DAFTAR_TEMA, menuRingkas, modeGelap, pilihTema, setMenuRingkas, setModeGelap, temaAktif, temaPerangkat } from '../lib/tema';
 
 /** Pilihan tema warna, mode terang/gelap, dan menu ringkas (berlaku untuk perangkat ini) */
@@ -40,6 +41,7 @@ export function TemaPicker() {
       <label className="row nowrap-row small mt-2" style={{ gap: 8, cursor: 'pointer' }}>
         <input type="checkbox" checked={ringkas} onChange={(e: ChangeEvent<HTMLInputElement>) => setMenuRingkas(e.target.checked)} id="cek-menu-ringkas" /> Menu ringkas
       </label>
+      <div className="mt-2"><TombolPasang block kecil label="Pasang aplikasi di perangkat ini" /></div>
       <div className="xs muted mt-1">Pilihan ini hanya untuk perangkat ini.{peran === 'super_admin' ? <> Tema bawaan sekolah: <a href="#/pengaturan">Pengaturan</a>.</> : null}</div>
     </>
   );

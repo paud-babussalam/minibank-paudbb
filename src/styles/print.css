@@ -57,9 +57,12 @@ table.ptable { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
 .struk .s-center { text-align: center; }
 .struk .s-line { border-top: 0.3mm dashed #000; margin: 1.5mm 0; }
 .struk .s-row { display: flex; justify-content: space-between; gap: 2mm; }
+.struk .s-row > span:last-child { white-space: nowrap; text-align: right; }
 .struk .s-big { font-size: 11pt; font-weight: 700; }
 .struk .s-title { font-weight: 700; font-size: 9.5pt; }
 .struk img { max-width: 14mm; max-height: 14mm; }
+.struk .s-item { padding: 0.8mm 0; border-bottom: 0.2mm dotted #777; break-inside: avoid; }
+.struk .s-potong { text-align: center; margin: 3mm 0; letter-spacing: 0.3mm; white-space: nowrap; overflow: hidden; }
 
 /* Amplop — kop resmi di atas, alamat tujuan di kiri, ringkasan saldo di kanan */
 .amplop { position: relative; display: flex; flex-direction: column; background: #fff; }
