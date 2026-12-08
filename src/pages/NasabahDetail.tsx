@@ -3,7 +3,8 @@ import { getKelas, getNasabah, rpc, urlPrivat } from '../lib/api';
 import { useData } from '../lib/useData';
 import { useAuth } from '../lib/auth';
 import { Link, navigate } from '../lib/router';
-import { rupiah, tanggal, tanggalWaktu, errMsg, isoDate, waLink, tambahHari } from '../lib/format';
+import { rupiah, tanggal, tanggalWaktu, errMsg, isoDate, tambahHari } from '../lib/format';
+import { PesanWA } from '../components/PesanWA';
 import { toast } from '../lib/toast';
 import { JENIS_LABEL, STATUS_NASABAH_LABEL, type JenisTrx } from '../lib/types';
 import { Alert, Avatar, Badge, Button, Card, Empty, Field, Input, Loading, Modal, PageHead, confirmDialog } from '../components/ui';
@@ -94,9 +95,8 @@ export function NasabahDetailPage({ id }: { id: string }) {
     }
   };
 
-  const wa = waLink(
-    d.hp_wali,
-    `Assalamu'alaikum ${d.nama_wali || 'Bapak/Ibu'},\nInformasi tabungan ananda *${d.nama}* (${d.no_rekening}) di ${sekolah.nama}:\nSaldo per ${tanggal(new Date())}: *${rupiah(d.saldo)}*\n\nTerima kasih.`,
+  const pesanSaldo = (
+    `Assalamu'alaikum ${d.nama_wali || 'Bapak/Ibu'},\nInformasi tabungan ananda *${d.nama}* (${d.no_rekening}) di ${sekolah.nama}:\nSaldo per ${tanggal(new Date())}: *${rupiah(d.saldo)}*\n\nTerima kasih.`
   );
 
   const ekspor = () => {
@@ -170,7 +170,7 @@ export function NasabahDetailPage({ id }: { id: string }) {
               <div className="stack" style={{ gap: 8 }}>
                 <Link to={`/cetak-buku?rek=${d.rekening_id}`} className="btn btn-secondary btn-block">Cetak buku tabungan</Link>
                 <Link to={`/kartu?ids=${d.id}`} className="btn btn-secondary btn-block">Cetak kartu nasabah</Link>
-                {wa ? <a className="btn btn-secondary btn-block" href={wa} target="_blank" rel="noreferrer">Kirim saldo via WhatsApp</a> : null}
+                <PesanWA hp={d.hp_wali} pesan={pesanSaldo} labelKirim="Kirim saldo via WhatsApp" block />
                 <Button variant="secondary" block icon="key" onClick={() => void resetPin()}>Reset PIN portal</Button>
                 {admin && rekAktif ? <Button variant="ghost" block icon="lock" onClick={() => void tutupRek()}>Tutup rekening</Button> : null}
                 {admin && !rekAktif ? <Button variant="ghost" block icon="unlock" onClick={() => void bukaRek()}>Buka kembali rekening</Button> : null}

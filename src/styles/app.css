@@ -352,3 +352,5 @@ html[data-theme='dark'] .print-preview { background: #1e293b; }
 .saklar input:checked + span::before { transform: translateX(18px); }
 .saklar input:focus-visible + span { box-shadow: 0 0 0 3px var(--primary-100); }
 .card-head .row > div > .input { width: 100%; }
+
+.pesan-wa { display: inline-flex; gap: 4px; align-items: center; }

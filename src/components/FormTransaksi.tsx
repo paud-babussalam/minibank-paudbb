@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc, urlPrivat } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { rupiah, terbilang, errMsg, waLink, tanggalWaktu, isoDate, tambahHari, tanggal as fmtTanggal, tglTerimaTersimpan, simpanTglTerima } from '../lib/format';
+import { rupiah, terbilang, errMsg, tanggalWaktu, isoDate, tambahHari, tanggal as fmtTanggal, tglTerimaTersimpan, simpanTglTerima } from '../lib/format';
 import { cekSebelumSetor } from '../lib/cekSetoran';
 import { toast } from '../lib/toast';
 import { JENIS_LABEL, type HasilTransaksi, type JenisTrx, type Nasabah } from '../lib/types';
@@ -9,6 +9,7 @@ import { cetakKuitansi } from '../print/Kuitansi';
 import { Alert, Avatar, Badge, Button, Field, Input, MoneyInput, Seg } from './ui';
 import { Icon } from './Icon';
 import { TulisBuku } from './TulisBuku';
+import { PesanWA } from './PesanWA';
 
 export type ModeTrx = 'setor' | 'tarik';
 
@@ -108,13 +109,12 @@ export function FormTransaksi({ nasabah, mode, onMode, onDone, onBaru, showMutas
 
   if (hasil) {
     const masuk = Number(hasil.kredit) > 0;
-    const wa = waLink(
-      nasabah.hp_wali,
+    const pesanWa = (
       `Assalamu'alaikum ${nasabah.nama_wali || 'Bapak/Ibu'},\n` +
         (hasil.status === 'menunggu'
           ? `Pengajuan penarikan tabungan ananda *${hasil.nasabah_nama}* sebesar *${rupiah(hasil.debit)}* sedang menunggu persetujuan.`
           : `Telah diterima ${masuk ? 'setoran' : 'penarikan'} tabungan ananda *${hasil.nasabah_nama}* sebesar *${rupiah(masuk ? hasil.kredit : hasil.debit)}* (${hasil.no_bukti}).\nSaldo saat ini: *${rupiah(hasil.saldo_setelah)}*.`) +
-        `\n\n${sekolah.nama}`,
+        `\n\n${sekolah.nama}`
     );
     return (
       <div className="stack flash-ok" style={{ borderRadius: 14 }}>
@@ -140,7 +140,7 @@ export function FormTransaksi({ nasabah, mode, onMode, onDone, onBaru, showMutas
         ) : null}
         <div className="row">
           <Button icon="printer" onClick={() => void cetakKuitansi(hasil, sekolah)} id="btn-cetak-kuitansi">Cetak kuitansi</Button>
-          {wa ? <a className="btn btn-secondary" href={wa} target="_blank" rel="noreferrer"><Icon name="whatsapp" /> WhatsApp wali</a> : null}
+          <PesanWA hp={nasabah.hp_wali} pesan={pesanWa} labelKirim="WhatsApp wali" id="btn-salin-pesan" />
           {onBaru ? <Button variant="secondary" icon="plus" onClick={onBaru} id="btn-trx-baru">Transaksi baru</Button> : null}
           <Button variant="ghost" onClick={() => { setHasil(null); setNominal(0); }}>Lagi untuk {nasabah.panggilan || nasabah.nama.split(' ')[0]}</Button>
         </div>

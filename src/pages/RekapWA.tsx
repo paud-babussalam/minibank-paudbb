@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { getKelas, rpc } from '../lib/api';
 import { useData } from '../lib/useData';
 import { useAuth } from '../lib/auth';
-import { rupiah, tanggal, isoDate, tambahHari, waLink } from '../lib/format';
+import { rupiah, tanggal, isoDate, tambahHari } from '../lib/format';
 import { toast } from '../lib/toast';
 import { Alert, Button, Card, Checkbox, Empty, Field, Input, Loading, PageHead, Select } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { PesanWA, salinTeks, waTanpaNomor } from '../components/PesanWA';
 import type { RekapRow } from './Amplop';
 
 function senin(iso: string): string {
@@ -54,13 +55,11 @@ export function RekapWAPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baris, namaKelas, dari, sampai, tampilSaldo, panggilan, sekolah.nama, totalSetor]);
 
-  const salin = async () => {
-    try {
-      await navigator.clipboard.writeText(teks);
-      toast.success('Teks rekap disalin. Tempel di grup WhatsApp wali murid.');
-    } catch {
-      toast.error('Gagal menyalin otomatis. Blok teks lalu salin manual.');
-    }
+  const salin = () => void salinTeks(teks, 'Teks rekap disalin. Tempel di grup WhatsApp wali murid.');
+  const salinSemua = (tanpaHp: boolean) => {
+    const list = (data.data || []).filter((r) => !tanpaHp || !r.hp_wali);
+    if (!list.length) return toast.info('Tidak ada pesan untuk disalin');
+    void salinTeks(list.map((r) => pesanPribadi(r)).join('\n\n────────────\n\n'), `${list.length} pesan pribadi disalin.`);
   };
 
   const pesanPribadi = (r: RekapRow) =>
@@ -88,26 +87,30 @@ export function RekapWAPage() {
         <div className="grid grid-2 mt-2">
           <Card title="Pesan untuk grup kelas" actions={
             <>
-              <Button size="sm" variant="secondary" icon="file" onClick={() => void salin()} id="wa-salin">Salin teks</Button>
-              <a className="btn btn-sm btn-success" href={`https://wa.me/?text=${encodeURIComponent(teks)}`} target="_blank" rel="noreferrer" id="wa-buka"><Icon name="whatsapp" /> Buka WhatsApp</a>
+              <Button size="sm" variant="secondary" icon="copy" onClick={salin} id="wa-salin">Salin teks</Button>
+              <a className="btn btn-sm btn-success" href={waTanpaNomor(teks)} target="_blank" rel="noreferrer" id="wa-buka"><Icon name="whatsapp" /> Buka WhatsApp</a>
             </>
           }>
             <pre id="wa-teks" style={{ whiteSpace: 'pre-wrap', fontFamily: 'var(--font)', fontSize: '0.88rem', background: 'var(--bg)', padding: 14, borderRadius: 12, margin: 0, maxHeight: 460, overflow: 'auto' }}>{teks}</pre>
           </Card>
-          <Card noBody title="Kirim pribadi ke tiap wali">
+          <Card noBody title="Kirim pribadi ke tiap wali" actions={(data.data || []).length ? (
+            <div className="row" style={{ gap: 6 }}>
+              {(data.data || []).some((r) => !r.hp_wali) ? <Button size="sm" variant="ghost" icon="copy" onClick={() => salinSemua(true)} id="btn-salin-tanpa-hp">Salin yang belum ada HP ({(data.data || []).filter((r) => !r.hp_wali).length})</Button> : null}
+              <Button size="sm" variant="ghost" icon="copy" onClick={() => salinSemua(false)} id="btn-salin-semua">Salin semua</Button>
+            </div>
+          ) : null}>
             {!(data.data || []).length ? <Empty text="Tidak ada siswa" /> : (
               <div className="table-wrap" style={{ maxHeight: 520 }}>
                 <table className="table">
                   <thead><tr><th>Siswa</th><th className="num">Setor</th><th className="num">Saldo</th><th /></tr></thead>
                   <tbody>
                     {(data.data || []).map((r) => {
-                      const link = waLink(r.hp_wali, pesanPribadi(r));
                       return (
                         <tr key={r.nasabah_id}>
-                          <td><div className="bold">{r.nama}</div><div className="xs muted">{r.nama_wali || '-'} · {r.hp_wali || 'tanpa HP'}</div></td>
+                          <td><div className="bold">{r.nama}</div><div className="xs muted">{r.nama_wali || '-'} · {r.hp_wali || <span className="badge badge-gold">belum ada HP</span>}</div></td>
                           <td className="num">{rupiah(r.setor)}</td>
                           <td className="num">{rupiah(r.saldo_akhir)}</td>
-                          <td className="right">{link ? <a className="btn btn-sm btn-secondary" href={link} target="_blank" rel="noreferrer"><Icon name="whatsapp" /> Kirim</a> : <span className="xs muted">-</span>}</td>
+                          <td className="right nowrap"><PesanWA hp={r.hp_wali} pesan={pesanPribadi(r)} kecil /></td>
                         </tr>
                       );
                     })}
