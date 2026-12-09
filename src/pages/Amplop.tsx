@@ -54,14 +54,20 @@ function Amplop({ r, s, o }: { r: RekapRow; s: Sekolah; o: Opsi }) {
         </div>
         <div className="amp-saldo-box" style={{ width: besar ? '62mm' : '52mm' }}>
           <div style={{ fontSize: '7pt', fontFamily: 'var(--font)' }}>No. Rek <b style={{ fontFamily: 'monospace' }}>{r.no_rekening}</b></div>
-          <div style={{ fontSize: '7pt', fontFamily: 'var(--font)' }}>Saldo per {tanggal(o.sampai)}</div>
-          <div className="amp-saldo">{rupiah(r.saldo_akhir)}</div>
           {potDari(o, r.saldo_akhir) > 0 ? (
             <div className="amp-potongan">
+              <div className="amp-per">Per {tanggal(o.sampai)}</div>
+              <div><span>Saldo tabungan</span><span>{rupiah(r.saldo_akhir)}</span></div>
               <div><span>{o.namaPot} {fmtPersen(o.persen)}</span><span>- {rupiah(potDari(o, r.saldo_akhir))}</span></div>
-              <div className="bold"><span>Diterima</span><span>{rupiah(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))}</span></div>
+              <div className="amp-terima-lbl">Uang yang diterima</div>
+              <div className="amp-saldo">{rupiah(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))}</div>
             </div>
-          ) : null}
+          ) : (
+            <>
+              <div style={{ fontSize: '7pt', fontFamily: 'var(--font)' }}>Saldo per {tanggal(o.sampai)}</div>
+              <div className="amp-saldo">{rupiah(r.saldo_akhir)}</div>
+            </>
+          )}
           <div style={{ display: 'flex', alignItems: 'center', gap: '2mm', marginTop: '1mm' }}>
             <QRCode value={urlPortal(r.no_rekening, o.urlPortal)} size={besar ? '17mm' : '13mm'} />
             <div style={{ fontSize: '6pt', fontFamily: 'var(--font)', lineHeight: 1.25 }}>Scan untuk cek saldo online (PIN dari sekolah)</div>
@@ -122,8 +128,13 @@ function Label({ r, s, kecil, o }: { r: RekapRow; s: Sekolah; kecil: boolean; o:
         <div style={{ fontSize: '6.5pt', color: '#1d4489', fontWeight: 700 }}>{s.nama}</div>
         <div style={{ fontWeight: 800, fontSize: kecil ? '8.5pt' : '10pt', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.nama}</div>
         <div style={{ fontSize: '7pt' }}>{r.kelas_nama || '-'} · {r.no_rekening}</div>
-        <div style={{ fontWeight: 800, fontSize: kecil ? '9pt' : '11pt', marginTop: '1mm' }}>{rupiah(r.saldo_akhir)}</div>
-        {potDari(o, r.saldo_akhir) > 0 ? <div style={{ fontSize: '6.5pt' }}>Diterima {rupiah(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))} (jasa {rupiah(potDari(o, r.saldo_akhir))})</div> : null}
+        {potDari(o, r.saldo_akhir) > 0 ? (
+          <>
+            <div style={{ fontSize: '6.5pt', marginTop: '0.5mm' }}>Saldo {rupiah(r.saldo_akhir)} · jasa - {rupiah(potDari(o, r.saldo_akhir))}</div>
+            <div style={{ fontSize: '6.5pt', fontWeight: 700 }}>Diterima</div>
+            <div style={{ fontWeight: 800, fontSize: kecil ? '10pt' : '12pt', lineHeight: 1.1 }}>{rupiah(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))}</div>
+          </>
+        ) : <div style={{ fontWeight: 800, fontSize: kecil ? '9pt' : '11pt', marginTop: '1mm' }}>{rupiah(r.saldo_akhir)}</div>}
       </div>
     </div>
   );
