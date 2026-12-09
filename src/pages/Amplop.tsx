@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { ambilSemua, getKelas, getTahunAktif, rpc, run } from '../lib/api';
 import { useData } from '../lib/useData';
 import { useAuth } from '../lib/auth';
-import { rupiah, angka, tanggal, terbilang, isoDate, errMsg, BULAN_PENDEK, tanggalWaktu } from '../lib/format';
+import { rupiah, angka, tanggal, terbilang, isoDate, errMsg, BULAN_PENDEK, tanggalWaktu, hitungPotongan, fmtPersen } from '../lib/format';
 import { toast } from '../lib/toast';
 import type { Sekolah, Transaksi } from '../lib/types';
 import { cetak, UKURAN_AMPLOP } from '../lib/print';
@@ -31,7 +31,12 @@ export interface RekapRow {
   jumlah_trx: number;
 }
 
-interface Opsi { periode: string; dari: string; sampai: string; pesan: string; w: number; h: number; urlPortal: string }
+interface Opsi { periode: string; dari: string; sampai: string; pesan: string; w: number; h: number; urlPortal: string; potongan: boolean; persen: number; namaPot: string }
+
+/** Potongan jasa pengelola bila seluruh saldo diambil saat pembagian */
+function potDari(o: Opsi, saldo: number): number {
+  return o.potongan ? hitungPotongan(Number(saldo), o.persen, true) : 0;
+}
 
 function Amplop({ r, s, o }: { r: RekapRow; s: Sekolah; o: Opsi }) {
   const besar = o.h >= 140;
@@ -51,6 +56,12 @@ function Amplop({ r, s, o }: { r: RekapRow; s: Sekolah; o: Opsi }) {
           <div style={{ fontSize: '7pt', fontFamily: 'var(--font)' }}>No. Rek <b style={{ fontFamily: 'monospace' }}>{r.no_rekening}</b></div>
           <div style={{ fontSize: '7pt', fontFamily: 'var(--font)' }}>Saldo per {tanggal(o.sampai)}</div>
           <div className="amp-saldo">{rupiah(r.saldo_akhir)}</div>
+          {potDari(o, r.saldo_akhir) > 0 ? (
+            <div className="amp-potongan">
+              <div><span>{o.namaPot} {fmtPersen(o.persen)}</span><span>- {rupiah(potDari(o, r.saldo_akhir))}</span></div>
+              <div className="bold"><span>Diterima</span><span>{rupiah(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))}</span></div>
+            </div>
+          ) : null}
           <div style={{ display: 'flex', alignItems: 'center', gap: '2mm', marginTop: '1mm' }}>
             <QRCode value={urlPortal(r.no_rekening, o.urlPortal)} size={besar ? '17mm' : '13mm'} />
             <div style={{ fontSize: '6pt', fontFamily: 'var(--font)', lineHeight: 1.25 }}>Scan untuk cek saldo online (PIN dari sekolah)</div>
@@ -81,9 +92,17 @@ function Rincian({ r, s, o, bulanan }: { r: RekapRow; s: Sekolah; o: Opsi; bulan
           <tr><td>Total setoran ({angka(r.jumlah_trx)} transaksi)</td><td className="num">{rupiah(r.setor)}</td></tr>
           <tr><td>Total penarikan</td><td className="num">{rupiah(r.tarik)}</td></tr>
         </tbody>
-        <tfoot><tr><td>SALDO AKHIR ({tanggal(o.sampai)})</td><td className="num">{rupiah(r.saldo_akhir)}</td></tr></tfoot>
+        <tfoot>
+          <tr><td>SALDO AKHIR ({tanggal(o.sampai)})</td><td className="num">{rupiah(r.saldo_akhir)}</td></tr>
+          {potDari(o, r.saldo_akhir) > 0 ? (
+            <>
+              <tr><td style={{ fontWeight: 400 }}>{o.namaPot} {fmtPersen(o.persen)}</td><td className="num" style={{ fontWeight: 400 }}>- {rupiah(potDari(o, r.saldo_akhir))}</td></tr>
+              <tr><td>DITERIMA</td><td className="num">{rupiah(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))}</td></tr>
+            </>
+          ) : null}
+        </tfoot>
       </table>
-      <div style={{ fontSize: '8pt', fontStyle: 'italic', margin: '1.5mm 0 3mm' }}>Terbilang: {terbilang(r.saldo_akhir)}</div>
+      <div style={{ fontSize: '8pt', fontStyle: 'italic', margin: '1.5mm 0 3mm' }}>Terbilang: {terbilang(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))}</div>
       {bulanan.length ? (
         <table className="ptable">
           <thead><tr><th>Bulan</th><th className="num">Setoran</th><th className="num">Penarikan</th></tr></thead>
@@ -96,7 +115,7 @@ function Rincian({ r, s, o, bulanan }: { r: RekapRow; s: Sekolah; o: Opsi; bulan
   );
 }
 
-function Label({ r, s, kecil }: { r: RekapRow; s: Sekolah; kecil: boolean }) {
+function Label({ r, s, kecil, o }: { r: RekapRow; s: Sekolah; kecil: boolean; o: Opsi }) {
   return (
     <div className="label-cell" style={{ height: kecil ? '33.9mm' : '42.3mm' }}>
       <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
@@ -104,6 +123,7 @@ function Label({ r, s, kecil }: { r: RekapRow; s: Sekolah; kecil: boolean }) {
         <div style={{ fontWeight: 800, fontSize: kecil ? '8.5pt' : '10pt', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.nama}</div>
         <div style={{ fontSize: '7pt' }}>{r.kelas_nama || '-'} · {r.no_rekening}</div>
         <div style={{ fontWeight: 800, fontSize: kecil ? '9pt' : '11pt', marginTop: '1mm' }}>{rupiah(r.saldo_akhir)}</div>
+        {potDari(o, r.saldo_akhir) > 0 ? <div style={{ fontSize: '6.5pt' }}>Diterima {rupiah(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))} (jasa {rupiah(potDari(o, r.saldo_akhir))})</div> : null}
       </div>
     </div>
   );
@@ -125,6 +145,8 @@ export function AmplopPage() {
   const [kw, setKw] = useState(String(p.amplop_kustom.lebar));
   const [kh, setKh] = useState(String(p.amplop_kustom.tinggi));
   const [labelKecil, setLabelKecil] = useState(false);
+  const potAktif = !!p.fitur.potongan && Number(p.potongan_persen) > 0;
+  const [tampilPot, setTampilPot] = useState(true);
   const [pilih, setPilih] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -141,7 +163,7 @@ export function AmplopPage() {
   const ukr = UKURAN_AMPLOP[ukuran] || UKURAN_AMPLOP.DL;
   const w = ukuran === 'KUSTOM' ? Number(kw) || 220 : ukr.w;
   const h = ukuran === 'KUSTOM' ? Number(kh) || 110 : ukr.h;
-  const opsi: Opsi = { periode, dari, sampai, pesan, w, h, urlPortal: p.url_portal };
+  const opsi: Opsi = { periode, dari, sampai, pesan, w, h, urlPortal: p.url_portal, potongan: potAktif && tampilPot, persen: Number(p.potongan_persen) || 0, namaPot: p.potongan_nama || 'Jasa pengelola' };
 
   const cetakAmplop = () =>
     cetak(<>{terpilih.map((r, i) => <div key={r.nasabah_id} className={i < terpilih.length - 1 ? 'page-break' : ''}><Amplop r={r} s={sekolah} o={opsi} /></div>)}</>, { size: `${w}mm ${h}mm`, margin: '0', title: 'Amplop-Tabungan' });
@@ -184,7 +206,7 @@ export function AmplopPage() {
     return cetak(
       <>{pages.map((pg, i) => (
         <div key={i} className={'sheet label-grid' + (i < pages.length - 1 ? ' page-break' : '')} style={{ width: '200mm', gridTemplateColumns: labelKecil ? 'repeat(3, 63.5mm)' : 'repeat(2, 99.1mm)', columnGap: labelKecil ? '2.5mm' : '1.8mm', justifyContent: 'center' }}>
-          {pg.map((r) => <Label key={r.nasabah_id} r={r} s={sekolah} kecil={labelKecil} />)}
+          {pg.map((r) => <Label key={r.nasabah_id} r={r} s={sekolah} kecil={labelKecil} o={opsi} />)}
         </div>
       ))}</>,
       { size: 'A4', margin: labelKecil ? '13mm 5mm' : '12mm 5mm', title: 'Label-Tabungan' },
@@ -202,17 +224,18 @@ export function AmplopPage() {
           <div className="doc-title">Daftar Tanda Terima Buku Tabungan</div>
           <div className="doc-sub">Kelas {k}{periode ? ' · ' + periode : ''} · Saldo per {tanggal(sampai)}</div>
           <table className="ptable">
-            <thead><tr><th style={{ width: '8mm' }}>No</th><th>Nama Siswa</th><th>No. Rekening</th><th className="num">Saldo</th><th colSpan={2} style={{ width: '50mm' }}>Tanda Tangan Wali</th></tr></thead>
+            <thead><tr><th style={{ width: '8mm' }}>No</th><th>Nama Siswa</th><th>No. Rekening</th><th className="num">Saldo</th>{opsi.potongan ? <><th className="num">{opsi.namaPot} {fmtPersen(opsi.persen)}</th><th className="num">Diterima</th></> : null}<th colSpan={2} style={{ width: '50mm' }}>Tanda Tangan Wali</th></tr></thead>
             <tbody>
               {rows.map((r, i) => (
                 <tr key={r.nasabah_id} style={{ height: '10mm' }}>
                   <td style={{ textAlign: 'center' }}>{i + 1}</td><td>{r.nama}</td><td>{r.no_rekening}</td><td className="num">{rupiah(r.saldo_akhir)}</td>
+                  {opsi.potongan ? <><td className="num">{rupiah(potDari(opsi, r.saldo_akhir))}</td><td className="num" style={{ fontWeight: 700 }}>{rupiah(Number(r.saldo_akhir) - potDari(opsi, r.saldo_akhir))}</td></> : null}
                   <td style={{ width: '25mm', verticalAlign: 'top', fontSize: '7pt' }}>{i % 2 === 0 ? `${i + 1}.` : ''}</td>
                   <td style={{ width: '25mm', verticalAlign: 'top', fontSize: '7pt' }}>{i % 2 === 1 ? `${i + 1}.` : ''}</td>
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr><td colSpan={3}>JUMLAH ({rows.length} siswa)</td><td className="num">{rupiah(rows.reduce((a, r) => a + Number(r.saldo_akhir), 0))}</td><td colSpan={2} /></tr></tfoot>
+            <tfoot><tr><td colSpan={3}>JUMLAH ({rows.length} siswa)</td><td className="num">{rupiah(rows.reduce((a, r) => a + Number(r.saldo_akhir), 0))}</td>{opsi.potongan ? <><td className="num">{rupiah(rows.reduce((a, r) => a + potDari(opsi, r.saldo_akhir), 0))}</td><td className="num">{rupiah(rows.reduce((a, r) => a + Number(r.saldo_akhir) - potDari(opsi, r.saldo_akhir), 0))}</td></> : null}<td colSpan={2} /></tr></tfoot>
           </table>
           <TtdRow kota={sekolah.kota} tanggal={tanggal(new Date())} items={[{ jabatan: 'Wali Kelas', nama: kelas.data?.find((x) => x.nama === k)?.wali_kelas }, { jabatan: 'Petugas', nama: profile?.nama }]} />
         </div>
@@ -243,6 +266,11 @@ export function AmplopPage() {
           <Field label="Rincian dari"><Input type="date" value={dari} onChange={setDari} /></Field>
           <Field label="Saldo per tanggal"><Input type="date" value={sampai} onChange={setSampai} /></Field>
         </div>
+        {potAktif ? (
+          <div className="mt-2" id="amp-potongan">
+            <Checkbox checked={tampilPot} onChange={setTampilPot} label={<span>Tampilkan potongan {p.potongan_nama || 'jasa pengelola'} {fmtPersen(Number(p.potongan_persen))} dan uang yang <b>diterima</b> (untuk pembagian akhir tahun, saat seluruh saldo diambil)</span>} />
+          </div>
+        ) : null}
       </Card>
       <Tabs
         value={tab}
@@ -322,7 +350,7 @@ export function AmplopPage() {
                   : tab === 'rincian' ? <div className="sheet" style={{ width: '148mm', padding: '10mm' }}><Rincian r={terpilih[0]} s={sekolah} o={opsi} bulanan={[]} /></div>
                   : tab === 'label' ? (
                     <div className="sheet label-grid" style={{ width: '210mm', padding: '12mm 5mm', gridTemplateColumns: labelKecil ? 'repeat(3, 63.5mm)' : 'repeat(2, 99.1mm)', justifyContent: 'center' }}>
-                      {terpilih.slice(0, labelKecil ? 9 : 6).map((r) => <Label key={r.nasabah_id} r={r} s={sekolah} kecil={labelKecil} />)}
+                      {terpilih.slice(0, labelKecil ? 9 : 6).map((r) => <Label key={r.nasabah_id} r={r} s={sekolah} kecil={labelKecil} o={opsi} />)}
                     </div>
                   ) : <Alert tone="info">Daftar tanda terima dicetak per kelas di kertas A4 dengan kolom tanda tangan wali murid.</Alert>
               ) : <Empty text="Pilih minimal satu siswa" />}

@@ -132,3 +132,6 @@ table.ptable { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
 .kuitansi-a5 .ttd-row { margin-top: 4mm; }
 .kuitansi-a5 .ttd-space { height: 14mm; }
 .ka5-potongan { display: flex; justify-content: space-between; font-size: 10pt; margin-bottom: 1mm; }
+.amp-potongan { font-family: var(--font); font-size: 6.5pt; line-height: 1.3; border-top: 0.25mm dashed #1d4489; margin-top: 0.8mm; padding-top: 0.8mm; color: #000; }
+.amp-potongan > div { display: flex; justify-content: space-between; gap: 2mm; }
+.amp-potongan > div.bold { font-size: 8.5pt; font-weight: 800; color: #1d4489; }

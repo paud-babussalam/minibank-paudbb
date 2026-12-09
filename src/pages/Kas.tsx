@@ -58,7 +58,8 @@ export function TutupKasPage() {
       dari = sampai;
     } else {
       if (!sampai) {
-        saran = saranPeriode(dariAuto, hari, p);
+        const aktif = await rpc<string[]>('fn_tanggal_aktif_kas', { p_dari: dariAuto, p_sampai: hari }).catch(() => undefined);
+        saran = saranPeriode(dariAuto, hari, p, aktif);
         sampai = saran.sampai;
       }
       dari = dariManual && dariManual <= sampai ? dariManual : dariAuto;

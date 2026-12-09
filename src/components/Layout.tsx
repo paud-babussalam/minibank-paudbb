@@ -111,7 +111,9 @@ export function Layout({ children, onScan }: LayoutProps) {
       if (!alive) return;
       setAkhirBerikut(akhirPeriodeDari(dari && dari <= hari ? dari : hari, p.periode_tutup_kas, p.hari_tutup_kas));
       if (!dari || dari > hari) return setJatuhTempo(null);
-      const s = saranPeriode(dari, hari, p);
+      const { data: aktif, error: eAktif } = await supabase.rpc('fn_tanggal_aktif_kas', { p_dari: dari, p_sampai: hari });
+      if (!alive) return;
+      const s = saranPeriode(dari, hari, p, eAktif ? undefined : ((aktif as string[] | null) || []));
       setJatuhTempo(s.jatuhTempo ? s : null);
     })().catch(() => undefined);
     return () => {
