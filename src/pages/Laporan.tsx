@@ -512,13 +512,13 @@ export function LaporanPage() {
                 <Seg value={mode} onChange={setMode} items={[{ value: 'struk', label: `Struk ${ukStruk} mm` }, { value: 'kertas', label: 'Kertas A4' }]} />
               </div>
               {mode === 'struk' ? (
-                <div className="print-preview pratinjau-struk" id="lap-preview" style={{ ['--zoom-struk' as string]: ukStruk === '58' ? 1.35 : 1 }}>
+                <div key="struk" className="print-preview pratinjau-struk" id="lap-preview" data-skala-maks={ukStruk === '58' ? 1.35 : 1}>
                   <div className="struk-wadah">
                     <StrukLaporan list={koran && koran.length ? [koran[0]] : [data]} sekolah={sekolah} petugas={profile?.nama} ukuran={ukStruk} />
                   </div>
                 </div>
               ) : (
-                <div className="print-preview" id="lap-preview">
+                <div key="kertas" className="print-preview" id="lap-preview">
                   <div className="sheet" style={{ width: data.kecil ? '148mm' : data.landscape ? '297mm' : '210mm', padding: '10mm', minHeight: '120mm' }}>
                     <LaporanSheet d={data} sekolah={sekolah} petugas={profile?.nama} peran={profile?.peran} />
                   </div>

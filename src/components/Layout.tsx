@@ -14,6 +14,7 @@ import { akhirPeriodeDari, judulTutupKas, saranPeriode, type SaranPeriode } from
 import { supabase } from '../lib/supabase';
 import { logoSekolah } from '../lib/logo';
 import { pasangTabelHp } from '../lib/tabelHp';
+import { pasangSkalaPratinjau } from '../lib/skalaPratinjau';
 
 /** Pemberitahuan yang dipakai lonceng dan beranda */
 export interface Pemberitahuan {
@@ -162,7 +163,13 @@ export function Layout({ children, onScan }: LayoutProps) {
 
   // Tabel lebar → kartu di layar HP
   const kontenRef = useRef<HTMLElement | null>(null);
-  useEffect(() => (kontenRef.current ? pasangTabelHp(kontenRef.current) : undefined), []);
+  useEffect(() => {
+    const el = kontenRef.current;
+    if (!el) return undefined;
+    const a = pasangTabelHp(el);
+    const b = pasangSkalaPratinjau(el);
+    return () => { a(); b(); };
+  }, []);
 
   // Perubahan tema / mode gelap / menu ringkas dari mana pun
   useEffect(() => {
