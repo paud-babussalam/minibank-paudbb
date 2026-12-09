@@ -268,7 +268,7 @@ export function NasabahForm({ open, onClose, kelas, edit, onSaved }: FormProps) 
     >
       <div className="stack">
         {err ? <Alert tone="error">{err}</Alert> : null}
-        <div className="row nowrap-row" style={{ alignItems: 'flex-start', gap: 18 }}>
+        <div className="row nowrap-row form-foto-baris" style={{ alignItems: 'flex-start', gap: 18 }}>
           <label style={{ cursor: 'pointer', textAlign: 'center' }} title="Unggah foto">
             <div className="avatar lg" style={{ width: 88, height: 88 }}>
               {preview ? <img src={preview} alt="foto" /> : <Icon name="camera" size={26} />}

@@ -42,11 +42,18 @@ export function TombolKuitansi({ ambil, kecil, label, id }: { ambil: () => Hasil
     if (buka) return setBuka(false);
     const r = ref.current?.getBoundingClientRect();
     if (r) {
-      const tinggi = 330;
-      const kanan = Math.max(8, window.innerWidth - r.right);
-      setPosisi(r.bottom + tinggi > window.innerHeight && r.top > tinggi
-        ? { position: 'fixed', right: kanan, bottom: window.innerHeight - r.top + 6, top: 'auto' }
-        : { position: 'fixed', right: kanan, top: r.bottom + 6 });
+      const vw = window.innerWidth;
+      if (vw <= 640) {
+        // HP: tampil sebagai lembar dari bawah layar
+        setPosisi({ position: 'fixed', left: 8, right: 8, bottom: 8, top: 'auto', width: 'auto', maxWidth: 'none' });
+      } else {
+        const lebar = Math.min(280, vw - 16);
+        const tinggi = 330;
+        const kiri = Math.min(Math.max(8, r.right - lebar), vw - lebar - 8);
+        setPosisi(r.bottom + tinggi > window.innerHeight && r.top > tinggi
+          ? { position: 'fixed', left: kiri, right: 'auto', width: lebar, bottom: window.innerHeight - r.top + 6, top: 'auto' }
+          : { position: 'fixed', left: kiri, right: 'auto', width: lebar, top: r.bottom + 6 });
+      }
     }
     setBuka(true);
   };
@@ -70,7 +77,9 @@ export function TombolKuitansi({ ambil, kecil, label, id }: { ambil: () => Hasil
         </button>
       </div>
       {buka ? (
-        <div className="dropdown" style={{ width: 280, ...posisi }}>
+        <>
+        <div className="lembar-latar" onMouseDown={() => setBuka(false)} aria-hidden="true" />
+        <div className="dropdown menu-kuitansi" style={{ width: 280, ...posisi }}>
           <div className="bold small">Cetak kuitansi sebagai</div>
           {PILIHAN.map((p) => (
             <button key={p.u} type="button" className={'menu-pilih' + (p.u === sekarang ? ' aktif' : '')} onClick={() => void cetak(p.u)} id={'kuitansi-' + p.u}>
@@ -80,6 +89,7 @@ export function TombolKuitansi({ ambil, kecil, label, id }: { ambil: () => Hasil
           ))}
           <div className="xs muted">Pilihan terakhir diingat di perangkat ini.</div>
         </div>
+        </>
       ) : null}
     </div>
   );

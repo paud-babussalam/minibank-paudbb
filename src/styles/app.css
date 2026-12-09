@@ -493,7 +493,7 @@ input[type='date']::-webkit-date-and-time-value, input[type='month']::-webkit-da
   .card-head > .row { flex-wrap: wrap; }
 
   /* Tabel lebar → kartu per baris */
-  .table-wrap:has(> .tbl-kartu) { overflow: visible; }
+  .table-wrap:has(> .tbl-kartu) { overflow-x: hidden; overflow-y: auto; }
   .tbl-kartu thead { display: none; }
   .tbl-kartu, .tbl-kartu tbody, .tbl-kartu tfoot { display: block; width: 100%; }
   .tbl-kartu tr { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 11px 14px; border-bottom: 1px solid var(--border); }
@@ -525,4 +525,32 @@ input[type='date']::-webkit-date-and-time-value, input[type='month']::-webkit-da
 }
 @media (max-width: 700px) {
   .print-preview { padding: 12px; border-radius: 12px; }
+}
+
+/* Menu pilihan kuitansi: di HP jadi lembar dari bawah */
+.lembar-latar { display: none; }
+@media (max-width: 640px) {
+  .lembar-latar { display: block; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 59; }
+  .menu-kuitansi { z-index: 61; border-radius: 16px; padding: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.25); }
+  .menu-kuitansi .menu-pilih { padding: 10px 12px; }
+}
+
+@media (max-width: 640px) {
+  /* Semua tombol boleh turun baris bila teksnya panjang, jangan keluar layar */
+  .btn { white-space: normal; height: auto; min-height: 40px; padding-top: 6px; padding-bottom: 6px; line-height: 1.25; max-width: 100%; text-align: center; }
+  .btn.btn-sm { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+  .btn.btn-icon { min-height: 0; }
+  /* Menu lonceng & tema di bilah atas: selebar layar */
+  .topbar .dropdown { position: fixed; left: 8px; right: 8px; top: calc(60px + env(safe-area-inset-top)); width: auto; max-width: none; max-height: calc(100vh - 150px); overflow-y: auto; }
+}
+@media (max-width: 640px) {
+  /* Kartu siswa terpilih di Setor & Tarik: saldo pindah ke baris sendiri */
+  .row.nowrap-row.kartu-mini { flex-wrap: wrap; }
+  .kartu-mini > .grow { flex: 1 1 0; }
+  .kartu-mini-saldo { flex: 1 1 100%; display: flex; align-items: baseline; justify-content: space-between; border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 2px; text-align: left; }
+  .kartu-mini-saldo > div:last-child { white-space: nowrap; }
+  /* Formulir nasabah: foto di atas, isian selebar layar */
+  .form-foto-baris { flex-direction: column; align-items: center !important; }
+  .form-foto-baris > .form-grid { width: 100%; }
+  .modal .form-grid { grid-template-columns: 1fr; }
 }

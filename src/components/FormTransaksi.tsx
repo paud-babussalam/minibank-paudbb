@@ -17,7 +17,7 @@ interface Mutasi { id: string; waktu: string; jenis: JenisTrx; debit: number; kr
 
 export function KartuNasabahMini({ n, foto }: { n: Nasabah; foto?: string | null }) {
   return (
-    <div className="row nowrap-row" style={{ alignItems: 'center' }}>
+    <div className="row nowrap-row kartu-mini" style={{ alignItems: 'center' }}>
       <Avatar nama={n.nama} src={foto} size="lg" />
       <div className="grow" style={{ minWidth: 0 }}>
         <div className="bold" style={{ fontSize: '1.1rem' }}>{n.nama}</div>
@@ -27,7 +27,7 @@ export function KartuNasabahMini({ n, foto }: { n: Nasabah; foto?: string | null
           {n.status_rekening !== 'aktif' ? <Badge tone="red">Rekening ditutup</Badge> : null}
         </div>
       </div>
-      <div className="right">
+      <div className="right kartu-mini-saldo">
         <div className="xs muted">Saldo</div>
         <div className="bold" style={{ fontFamily: 'var(--font-head)', fontSize: '1.35rem' }} id="saldo-nasabah">{rupiah(n.saldo)}</div>
       </div>
