@@ -13,6 +13,7 @@ import { toast } from '../lib/toast';
 import { akhirPeriodeDari, judulTutupKas, saranPeriode, type SaranPeriode } from '../lib/periodeKas';
 import { supabase } from '../lib/supabase';
 import { logoSekolah } from '../lib/logo';
+import { pasangTabelHp } from '../lib/tabelHp';
 
 /** Pemberitahuan yang dipakai lonceng dan beranda */
 export interface Pemberitahuan {
@@ -158,6 +159,10 @@ export function Layout({ children, onScan }: LayoutProps) {
       window.clearInterval(t);
     };
   }, [p.auto_logout_menit, signOut]);
+
+  // Tabel lebar → kartu di layar HP
+  const kontenRef = useRef<HTMLElement | null>(null);
+  useEffect(() => (kontenRef.current ? pasangTabelHp(kontenRef.current) : undefined), []);
 
   // Perubahan tema / mode gelap / menu ringkas dari mana pun
   useEffect(() => {
@@ -367,7 +372,7 @@ export function Layout({ children, onScan }: LayoutProps) {
           </div>
           <Button variant="ghost" icon="logout" title="Keluar" onClick={() => void signOut()} className="hide-mobile" />
         </header>
-        <main className="content">
+        <main className="content" ref={kontenRef}>
           {loc.path === '/' && jatuhTempo ? (
             <div className="mb-2" id="pengingat-tutup-kas">
               <Alert tone="warn">

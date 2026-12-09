@@ -14,7 +14,19 @@ function pilihKolom(d: LapData): { teks: number[]; angka: number[] } {
     if (k.t === 'rp' || k.t === 'n') ang.push(i);
     else if (!BUANG.test(k.h)) teks.push(i);
   });
-  return { teks: teks.slice(0, 3), angka: ang.slice(-3) };
+  // Utamakan kolom setoran, penarikan, saldo akhir bila ada lebih dari 3 kolom angka
+  const rank = (h: string) => (/setor|kredit/i.test(h) ? 1 : /tarik|penarikan|debit/i.test(h) ? 2 : /^saldo( akhir)?$|sld akhir|saldo akhir/i.test(h) ? 3 : 0);
+  let pilih = ang;
+  if (ang.length > 3) {
+    const rp = ang.filter((i) => d.kol[i].t === 'rp');
+    const utama = rp.filter((i) => rank(d.kol[i].h) > 0);
+    if (utama.length >= 2) {
+      const sisa = rp.filter((i) => !utama.includes(i)).reverse();
+      while (utama.length < 3 && sisa.length) utama.push(sisa.shift() as number);
+      pilih = utama.sort((a, b) => a - b).slice(0, 3);
+    } else pilih = ang.slice(-3);
+  }
+  return { teks: teks.slice(0, 3), angka: pilih };
 }
 
 const fmt = (v: Nilai) => (v === null || v === undefined || v === '' ? '-' : typeof v === 'number' ? angka(v) : String(v));

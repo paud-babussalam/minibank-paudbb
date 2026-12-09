@@ -475,3 +475,58 @@ html[data-theme='dark'] .print-preview { background: #1e293b; }
 .potongan-info { border: 1px dashed var(--border-strong); border-radius: 12px; padding: 10px 12px; font-size: 0.9rem; display: flex; flex-direction: column; gap: 4px; background: var(--gold-50); }
 .potongan-terima { border-top: 1px solid var(--border); padding-top: 5px; margin-top: 2px; font-size: 1rem; }
 .potongan-terima b { color: var(--green); }
+
+/* ---------- Penyesuaian layar HP ---------- */
+/* Input tanggal di iPhone punya lebar bawaan yang membuatnya keluar kotak */
+input[type='date'], input[type='month'], input[type='time'] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
+input[type='date']::-webkit-date-and-time-value, input[type='month']::-webkit-date-and-time-value { text-align: left; }
+
+@media (max-width: 640px) {
+  /* Tombol di kepala halaman: rapi berbaris, tidak saling tumpuk */
+  .page-head { gap: 12px; margin-bottom: 16px; }
+  .page-head > .row { width: 100%; gap: 8px; }
+  .page-head > .row > .btn, .page-head > .row > .btn-gabung, .page-head > .row > .rel { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .page-head > .row > .rel > .btn, .page-head > .row > .btn-gabung > .btn:first-child { width: 100%; }
+  .page-head > .row .btn { padding: 0 10px; }
+  /* Tombol besar/penuh boleh dua baris bila teksnya panjang */
+  .btn-block, .btn-lg { white-space: normal; height: auto; min-height: 44px; padding-top: 8px; padding-bottom: 8px; line-height: 1.25; text-align: center; }
+  .row > .btn { max-width: 100%; }
+  .card-head { flex-wrap: wrap; gap: 8px; }
+  .card-head > .row { flex-wrap: wrap; }
+
+  /* Tabel lebar → kartu per baris */
+  .table-wrap:has(> .tbl-kartu) { overflow: visible; }
+  .tbl-kartu thead { display: none; }
+  .tbl-kartu, .tbl-kartu tbody, .tbl-kartu tfoot { display: block; width: 100%; }
+  .tbl-kartu tr { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  .tbl-kartu tbody tr:hover td { background: none; }
+  .tbl-kartu td { display: block; flex: 1 1 100%; min-width: 0; padding: 0 !important; border: 0 !important; background: none !important; text-align: right; font-size: 0.85rem; overflow-wrap: anywhere; }
+  .tbl-kartu td::before { content: attr(data-label); float: left; margin-right: 12px; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-align: left; max-width: 45%; }
+  .tbl-kartu td.k-judul { flex: 1 1 0; text-align: left; font-size: 0.92rem; font-weight: 600; }
+  .tbl-kartu td.k-judul::before, .tbl-kartu td.k-nolabel::before, .tbl-kartu td.k-penuh::before { content: none; }
+  .tbl-kartu td.k-nolabel { flex: 0 0 auto; text-align: right; }
+  .tbl-kartu td.k-nolabel:first-child { order: -1; }
+  .tbl-kartu td.k-nolabel:last-child:not(:first-child) { flex: 1 1 100%; display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+  .tbl-kartu td.k-nolabel:empty { display: none; }
+  .tbl-kartu td.k-nomor, .tbl-kartu td.k-kosong:not(.k-judul) { display: none; }
+  .tbl-kartu td.k-penuh { text-align: center; }
+  .tbl-kartu td .num, .tbl-kartu td.num { white-space: normal; }
+  .tbl-kartu tfoot tr { background: var(--bg); }
+  .tbl-kartu tr.clickable:active { background: var(--bg); }
+}
+
+/* ---------- Pratinjau cetak: gaya struk thermal ---------- */
+.pratinjau-struk { display: flex; justify-content: center; max-height: none; padding: 18px 10px 24px; }
+.pratinjau-struk > .struk-wadah { zoom: var(--zoom-struk, 1.35); }
+.pratinjau-struk > .struk-wadah > .sheet.struk { margin: 0; padding: 4mm 3mm 6mm; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18); background: #fff; color: #111; font-family: 'Courier New', ui-monospace, monospace; position: relative; }
+.pratinjau-struk > .struk-wadah > .sheet.struk::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2mm; height: 2mm; background: linear-gradient(-45deg, transparent 1.4mm, #fff 0) 0 0 / 2.8mm 2mm repeat-x, linear-gradient(45deg, transparent 1.4mm, #fff 0) 0 0 / 2.8mm 2mm repeat-x; }
+.pratinjau-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lap-jenis-hp { display: none; }
+@media (max-width: 1000px) {
+  .lap-daftar { display: none; }
+  .lap-jenis-hp { display: block; }
+}
+@media (max-width: 700px) {
+  .print-preview { padding: 12px; border-radius: 12px; }
+}
+.pratinjau-struk > .struk-wadah > .sheet { zoom: 1 !important; }

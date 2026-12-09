@@ -8,7 +8,7 @@ import { JENIS_LABEL, STATUS_NASABAH_LABEL, type Nasabah, type Sekolah, type Tra
 import { unduhXlsx, type Cell } from '../lib/xlsx';
 import { cetak } from '../lib/print';
 import { toast } from '../lib/toast';
-import { Alert, Button, Card, Field, Input, Loading, PageHead, Select } from '../components/ui';
+import { Alert, Button, Card, Field, Input, Loading, PageHead, Seg, Select } from '../components/ui';
 import { NasabahPicker } from '../components/NasabahPicker';
 import { BarChart } from '../components/charts';
 import { LaporanSheet, type LapData } from '../print/LaporanSheet';
@@ -328,6 +328,12 @@ export function LaporanPage() {
   const [data, setData] = useState<LapData | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Gaya pratinjau: struk thermal (bawaan di HP) atau lembar kertas A4
+  const [mode, setModeState] = useState<'struk' | 'kertas'>(() => {
+    try { const m = localStorage.getItem('mb-pratinjau'); if (m === 'struk' || m === 'kertas') return m; } catch { /* abaikan */ }
+    return typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches ? 'struk' : 'kertas';
+  });
+  const setMode = (m: 'struk' | 'kertas') => { setModeState(m); try { localStorage.setItem('mb-pratinjau', m); } catch { /* abaikan */ } };
 
   useEffect(() => {
     if (!f.tahunAjaran && tahunAjaran.data?.length) setF((s) => ({ ...s, tahunAjaran: (tahunAjaran.data?.find((t) => t.aktif) || tahunAjaran.data?.[0])?.id || '' }));
@@ -426,14 +432,20 @@ export function LaporanPage() {
         actions={
           <>
             <Button variant="secondary" icon="sheet" onClick={doExcel} disabled={!data} id="btn-excel">Ekspor Excel</Button>
-            <Button variant="secondary" icon="printer" onClick={doStruk} disabled={!data} id="btn-struk" title={`Cetak di printer thermal ${ukStruk} mm (ukuran diatur di Pengaturan > Transaksi)`}>Struk {ukStruk} mm</Button>
-            <Button icon="printer" onClick={doCetak} disabled={!data} id="btn-cetak">Cetak / PDF</Button>
+            <Button variant={mode === 'struk' ? 'primary' : 'secondary'} icon="printer" onClick={doStruk} disabled={!data} id="btn-struk" title={`Cetak di printer thermal ${ukStruk} mm (ukuran diatur di Pengaturan > Transaksi)`}>Cetak struk {ukStruk} mm</Button>
+            <Button variant={mode === 'struk' ? 'secondary' : 'primary'} icon="printer" onClick={doCetak} disabled={!data} id="btn-cetak">Cetak A4 / PDF</Button>
           </>
         }
       />
       <div className="grid lap-grid">
         <div className="stack">
-          <Card noBody>
+          <Card className="lap-jenis-hp">
+            <Field label="Jenis laporan">
+              <Select value={jenis} onChange={(v) => setJenis(v as Jenis)} options={DAFTAR.map((d) => ({ value: d.v, label: d.label }))} id="lap-jenis-hp" />
+            </Field>
+            <div className="xs muted mt-1">{DAFTAR.find((d) => d.v === jenis)?.desc}</div>
+          </Card>
+          <Card noBody className="lap-daftar">
             {DAFTAR.map((d) => (
               <div key={d.v} className={'search-item' + (jenis === d.v ? ' active' : '')} onClick={() => setJenis(d.v)} id={'lap-' + d.v}>
                 <div className="stat-ico tone-primary" style={{ width: 34, height: 34, borderRadius: 10 }}><Icon name={d.icon} size={16} /></div>
@@ -494,11 +506,25 @@ export function LaporanPage() {
             <Alert tone="info"><b>{koran.length} siswa</b> · {koran.reduce((a, d) => a + d.rows.length - 1, 0)} transaksi. Pratinjau menampilkan siswa pertama; saat dicetak setiap siswa mendapat halaman sendiri dengan kolom tanda tangan wali sebagai bukti terima. Ekspor Excel menghasilkan satu sheet per siswa.</Alert>
           ) : null}
           {!loading && data ? (
-            <div className="print-preview" id="lap-preview">
-              <div className="sheet" style={{ width: data.kecil ? '148mm' : data.landscape ? '297mm' : '210mm', padding: '10mm', minHeight: '120mm' }}>
-                <LaporanSheet d={data} sekolah={sekolah} petugas={profile?.nama} peran={profile?.peran} />
+            <>
+              <div className="pratinjau-mode">
+                <span className="small bold">Pratinjau</span>
+                <Seg value={mode} onChange={setMode} items={[{ value: 'struk', label: `Struk ${ukStruk} mm` }, { value: 'kertas', label: 'Kertas A4' }]} />
               </div>
-            </div>
+              {mode === 'struk' ? (
+                <div className="print-preview pratinjau-struk" id="lap-preview" style={{ ['--zoom-struk' as string]: ukStruk === '58' ? 1.35 : 1 }}>
+                  <div className="struk-wadah">
+                    <StrukLaporan list={koran && koran.length ? [koran[0]] : [data]} sekolah={sekolah} petugas={profile?.nama} ukuran={ukStruk} />
+                  </div>
+                </div>
+              ) : (
+                <div className="print-preview" id="lap-preview">
+                  <div className="sheet" style={{ width: data.kecil ? '148mm' : data.landscape ? '297mm' : '210mm', padding: '10mm', minHeight: '120mm' }}>
+                    <LaporanSheet d={data} sekolah={sekolah} petugas={profile?.nama} peran={profile?.peran} />
+                  </div>
+                </div>
+              )}
+            </>
           ) : null}
           {!loading && !data && jenis === 'mutasi' ? <Alert tone="info">Pilih nasabah untuk menampilkan rekening koran.</Alert> : null}
           {!loading && !data && jenis === 'koran_kelas' && !f.kelas ? <Alert tone="info">Pilih kelas untuk menyiapkan rekening koran semua siswanya.</Alert> : null}
