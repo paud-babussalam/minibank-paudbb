@@ -40,7 +40,7 @@ export function NasabahListPage() {
     else if (kelasId) b = b.eq('kelas_id', kelasId);
     const k = q.trim().replace(/[%,()]/g, ' ').trim();
     if (k) b = b.or(`nama.ilike.%${k}%,no_rekening.ilike.%${k}%,nis.ilike.%${k}%,nama_wali.ilike.%${k}%`);
-    return b.order('nama');
+    return b.order('urut');
   };
 
   const list = useData(() => runCount<Nasabah[]>(build().range(hal * PER_HAL, hal * PER_HAL + PER_HAL - 1)), [q, kelasId, status, hal]);

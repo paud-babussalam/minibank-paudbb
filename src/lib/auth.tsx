@@ -50,6 +50,7 @@ export const DEFAULT_PENGATURAN: Pengaturan = {
   tema: 'tosca',
   potongan_persen: 2.5,
   potongan_nama: 'Jasa pengelola',
+  urutan_nasabah: 'nama',
   cetak_buku: {
     margin_atas_mm: 22,
     margin_kiri_mm: 8,

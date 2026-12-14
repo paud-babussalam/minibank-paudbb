@@ -184,9 +184,9 @@ export function KartuPage() {
     }
   };
   const list = useData(async () => {
-    if (ids) return ambilSemua<Nasabah>((a, b) => supabase.from('v_nasabah').select('*').in('id', ids.split(',')).order('nama').range(a, b));
+    if (ids) return ambilSemua<Nasabah>((a, b) => supabase.from('v_nasabah').select('*').in('id', ids.split(',')).order('urut').range(a, b));
     if (!kelasId) return [] as Nasabah[];
-    return ambilSemua<Nasabah>((a, b) => supabase.from('v_nasabah').select('*').eq('kelas_id', kelasId).eq('status', 'aktif').order('nama').range(a, b));
+    return ambilSemua<Nasabah>((a, b) => supabase.from('v_nasabah').select('*').eq('kelas_id', kelasId).eq('status', 'aktif').order('urut').range(a, b));
   }, [ids, kelasId]);
 
   useEffect(() => setPilih(Object.fromEntries((list.data || []).map((n) => [n.id, true]))), [list.data]);

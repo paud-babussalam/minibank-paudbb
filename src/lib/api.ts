@@ -80,7 +80,7 @@ export async function cariNasabah(kata: string, hanyaAktif = true, limit = 8): P
     .from('v_nasabah')
     .select('*')
     .or(`nama.ilike.%${k}%,no_rekening.ilike.%${k}%,nis.ilike.%${k}%,panggilan.ilike.%${k}%`)
-    .order('nama')
+    .order('urut')
     .limit(limit);
   if (hanyaAktif) b = b.eq('status', 'aktif');
   return run<Nasabah[]>(b);

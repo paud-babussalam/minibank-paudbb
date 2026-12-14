@@ -218,7 +218,7 @@ export function NaikKelasPage() {
   const [tujuan, setTujuan] = useState('');
   const [pilih, setPilih] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
-  const siswa = useData(async () => (asal ? run<Nasabah[]>(supabase.from('v_nasabah').select('*').eq('kelas_id', asal).eq('status', 'aktif').order('nama')) : []), [asal]);
+  const siswa = useData(async () => (asal ? run<Nasabah[]>(supabase.from('v_nasabah').select('*').eq('kelas_id', asal).eq('status', 'aktif').order('urut')) : []), [asal]);
 
   useEffect(() => {
     const m: Record<string, boolean> = {};

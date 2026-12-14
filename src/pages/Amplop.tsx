@@ -388,9 +388,9 @@ function StatusPembagian({ periode }: { periode: string }) {
     if (!per) return [] as (Pembagian & { nama: string; kelas: string | null; no_rekening: string })[];
     const rows = await ambilSemua<Pembagian>((a, b) => supabase.from('pembagian_buku').select('*').eq('periode', per).range(a, b));
     if (!rows.length) return [];
-    const ns = await ambilSemua<{ rekening_id: string; nama: string; kelas_nama: string | null; no_rekening: string }>((a, b) => supabase.from('v_nasabah').select('rekening_id,nama,kelas_nama,no_rekening').in('rekening_id', rows.map((r) => r.rekening_id)).range(a, b));
+    const ns = await ambilSemua<{ rekening_id: string; nama: string; kelas_nama: string | null; no_rekening: string; urut: string }>((a, b) => supabase.from('v_nasabah').select('rekening_id,nama,kelas_nama,no_rekening,urut').in('rekening_id', rows.map((r) => r.rekening_id)).range(a, b));
     const m = new Map(ns.map((x) => [x.rekening_id, x]));
-    return rows.map((r) => ({ ...r, nama: m.get(r.rekening_id)?.nama || '-', kelas: m.get(r.rekening_id)?.kelas_nama || null, no_rekening: m.get(r.rekening_id)?.no_rekening || '' })).sort((a, b) => (a.kelas || '').localeCompare(b.kelas || '') || a.nama.localeCompare(b.nama));
+    return rows.map((r) => ({ ...r, nama: m.get(r.rekening_id)?.nama || '-', kelas: m.get(r.rekening_id)?.kelas_nama || null, no_rekening: m.get(r.rekening_id)?.no_rekening || '', urut: m.get(r.rekening_id)?.urut || '' })).sort((a, b) => (a.kelas || '').localeCompare(b.kelas || '') || (a.urut < b.urut ? -1 : a.urut > b.urut ? 1 : 0));
   }, [per]);
   const [oleh, setOleh] = useState<Record<string, string>>({});
 

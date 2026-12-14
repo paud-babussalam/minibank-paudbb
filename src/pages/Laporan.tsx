@@ -245,7 +245,7 @@ async function buat(j: Jenis, f: Filter, kelasNama: string): Promise<LapData> {
       let b = supabase.from('v_nasabah').select('*');
       if (f.kelas) b = b.eq('kelas_id', f.kelas);
       if (f.status) b = b.eq('status', f.status);
-      const rows = await ambilSemua<Nasabah>((a, z) => b.order('nama').range(a, z));
+      const rows = await ambilSemua<Nasabah>((a, z) => b.order('urut').range(a, z));
       const baru = rows.filter((r) => r.dibuka_pada && isoDate(new Date(r.dibuka_pada)) >= f.dari && isoDate(new Date(r.dibuka_pada)) <= f.sampai).length;
       const cnt = (s: string) => rows.filter((r) => r.status === s).length;
       return {

@@ -190,6 +190,9 @@ export function PengaturanPage() {
             </Field>
             <Field label="Nama potongan" hint="Tampil di kuitansi, struk & laporan"><Input value={p.potongan_nama} onChange={(v) => setPg('potongan_nama', v)} maxLength={40} id="set-potongan-nama" /></Field>
             <Field label="Tombol nominal cepat" hint="Pisahkan dengan koma"><Input value={nominalTxt} onChange={setNominalTxt} /></Field>
+            <Field label="Urutan nasabah di daftar & laporan" hint="Berlaku untuk Data Nasabah, laporan, rekap, kartu, slip, amplop & pembagian">
+              <Select value={p.urutan_nasabah || 'nama'} onChange={(v) => setPg('urutan_nasabah', v as Pengaturan['urutan_nasabah'])} options={[{ value: 'nama', label: 'Nama siswa (A–Z)' }, { value: 'nis', label: 'Nomor urut / NIS (1, 2, 3, …)' }]} id="set-urutan" />
+            </Field>
             <Field label="Prefix nomor rekening" hint="Contoh hasil: BSL-2026-TKA-0001"><Input value={p.prefix_rekening} onChange={(v) => setPg('prefix_rekening', v.toUpperCase())} maxLength={6} /></Field>
             <Field label="Zona waktu" hint={`Aktif: ${getZona()}`}>
               <Select value={p.zona_waktu} onChange={(v) => setPg('zona_waktu', v)} options={[{ value: 'Asia/Jakarta', label: 'WIB — Asia/Jakarta' }, { value: 'Asia/Makassar', label: 'WITA — Asia/Makassar' }, { value: 'Asia/Jayapura', label: 'WIT — Asia/Jayapura' }]} />

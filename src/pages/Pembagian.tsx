@@ -28,7 +28,7 @@ export function PembagianPage() {
 
   const siswa = useData(async () => {
     if (!kelasId) return [] as Siswa[];
-    return run<Siswa[]>(supabase.from('v_nasabah').select('id,rekening_id,nama,no_rekening,saldo,nama_wali,kelas_nama').eq('kelas_id', kelasId).eq('status_rekening', 'aktif').gt('saldo', 0).order('nama'));
+    return run<Siswa[]>(supabase.from('v_nasabah').select('id,rekening_id,nama,no_rekening,saldo,nama_wali,kelas_nama').eq('kelas_id', kelasId).eq('status_rekening', 'aktif').gt('saldo', 0).order('urut'));
   }, [kelasId, hasil]);
 
   const rencana: Baris[] = useMemo(() => (siswa.data || [])

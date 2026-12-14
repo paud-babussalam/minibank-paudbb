@@ -75,7 +75,7 @@ export function SlipPage() {
   const list = useData(async () => {
     let b = supabase.from('v_nasabah').select('*').eq('status', 'aktif').eq('status_rekening', 'aktif');
     if (kelasId) b = b.eq('kelas_id', kelasId);
-    return ambilSemua<Nasabah>((a, z) => b.order('kelas_nama').order('nama').range(a, z));
+    return ambilSemua<Nasabah>((a, z) => b.order('kelas_nama').order('urut').range(a, z));
   }, [kelasId]);
   useEffect(() => setPilih(Object.fromEntries((list.data || []).map((n) => [n.id, true]))), [list.data]);
   const terpilih = useMemo(() => (list.data || []).filter((n) => pilih[n.id]), [list.data, pilih]);

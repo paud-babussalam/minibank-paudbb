@@ -87,6 +87,8 @@ export interface Pengaturan {
   /** persen potongan jasa pengelola tiap penarikan (mis. 2.5) */
   potongan_persen: number;
   potongan_nama: string;
+  /** urutan daftar nasabah: nama (A-Z) atau nomor urut/NIS */
+  urutan_nasabah: 'nama' | 'nis';
   kota: string;
   url_portal: string;
   /** baris 1 kop surat */
@@ -144,6 +146,8 @@ export interface Kelas {
 export interface Nasabah {
   id: string;
   nis: string | null;
+  /** kunci urut dari server (ikut pengaturan urutan_nasabah) */
+  urut?: string;
   nama: string;
   panggilan: string | null;
   jk: 'L' | 'P' | null;

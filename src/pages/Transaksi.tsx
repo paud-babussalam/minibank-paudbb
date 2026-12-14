@@ -106,7 +106,7 @@ export function KolektifPage() {
   const [totalFisik, setTotalFisik] = useState(0);
   const [busy, setBusy] = useState(false);
   const [hasil, setHasil] = useState<{ jumlah: number; total: number; tanggal: string; items: { rekening_id: string; nominal: number; saldo_setelah: number; no_bukti: string }[] } | null>(null);
-  const siswa = useData(async () => (kelasId ? run<Nasabah[]>(supabase.from('v_nasabah').select('*').eq('kelas_id', kelasId).eq('status', 'aktif').eq('status_rekening', 'aktif').order('nama')) : []), [kelasId]);
+  const siswa = useData(async () => (kelasId ? run<Nasabah[]>(supabase.from('v_nasabah').select('*').eq('kelas_id', kelasId).eq('status', 'aktif').eq('status_rekening', 'aktif').order('urut')) : []), [kelasId]);
 
   useEffect(() => {
     setNilai({});
