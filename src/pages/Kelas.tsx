@@ -92,7 +92,7 @@ export function KelasPage() {
                     <tr key={k.id}>
                       <td>{k.urutan}</td>
                       <td className="mono bold">{k.kode}</td>
-                      <td>{k.nama}</td>
+                      <td>{k.nama}{k.bebas_potongan ? <> <Badge tone="sky">Bebas potongan</Badge></> : null}</td>
                       <td>{k.wali_kelas || '-'}</td>
                       <td className="num">{jumlah.data?.[k.id] || 0}</td>
                       <td className="right nowrap">
@@ -166,6 +166,7 @@ function KelasForm({ data, onClose, onSaved }: { data: Partial<Kelas> | null; on
   const [nama, setNama] = useState('');
   const [wali, setWali] = useState('');
   const [urutan, setUrutan] = useState('1');
+  const [bebasPot, setBebasPot] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -174,6 +175,7 @@ function KelasForm({ data, onClose, onSaved }: { data: Partial<Kelas> | null; on
     setNama(data.nama || '');
     setWali(data.wali_kelas || '');
     setUrutan(String(data.urutan ?? 1));
+    setBebasPot(!!data.bebas_potongan);
     setErr(null);
   }, [data]);
   const simpan = async () => {
@@ -183,7 +185,7 @@ function KelasForm({ data, onClose, onSaved }: { data: Partial<Kelas> | null; on
     if (!nama.trim()) return setErr('Nama kelas wajib diisi.');
     setBusy(true);
     try {
-      const payload = { kode: k, nama: nama.trim(), wali_kelas: wali.trim() || null, urutan: parseInt(urutan, 10) || 0 };
+      const payload = { kode: k, nama: nama.trim(), wali_kelas: wali.trim() || null, urutan: parseInt(urutan, 10) || 0, bebas_potongan: bebasPot };
       if (data?.id) await run(supabase.from('kelas').update(payload).eq('id', data.id));
       else await run(supabase.from('kelas').insert({ ...payload, tahun_ajaran_id: data?.tahun_ajaran_id }));
       toast.success('Kelas disimpan');
@@ -204,6 +206,9 @@ function KelasForm({ data, onClose, onSaved }: { data: Partial<Kelas> | null; on
         </div>
         <Field label="Nama kelas"><Input value={nama} onChange={setNama} placeholder="mis. TK A" id="k-nama" /></Field>
         <Field label="Wali kelas"><Input value={wali} onChange={setWali} /></Field>
+        <div id="k-bebas-potongan">
+          <Checkbox checked={bebasPot} onChange={setBebasPot} label={<span>Kelas ini <b>bebas potongan jasa pengelola</b> (mis. Masyarakat Umum). Pengecualian per nasabah tetap bisa diatur di data nasabah.</span>} />
+        </div>
       </div>
     </Modal>
   );

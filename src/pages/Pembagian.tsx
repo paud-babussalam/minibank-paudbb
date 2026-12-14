@@ -9,7 +9,7 @@ import { cetak } from '../lib/print';
 import { Alert, Button, Card, Checkbox, Empty, Field, Input, Loading, MoneyInput, PageHead, Select, confirmDialog } from '../components/ui';
 import { LaporanSheet, type LapData } from '../print/LaporanSheet';
 
-interface Siswa { id: string; rekening_id: string; nama: string; no_rekening: string; saldo: number; nama_wali: string | null; kelas_nama: string | null }
+interface Siswa { id: string; rekening_id: string; nama: string; no_rekening: string; saldo: number; nama_wali: string | null; kelas_nama: string | null; bebas_potongan?: boolean }
 interface Baris { rekening_id: string; nama: string; no_rekening: string; nominal: number; potongan: number; diterima: number; no_bukti?: string }
 interface HasilPembagian { jumlah: number; total: number; total_potongan: number; total_diterima: number; items: Baris[] }
 
@@ -28,14 +28,14 @@ export function PembagianPage() {
 
   const siswa = useData(async () => {
     if (!kelasId) return [] as Siswa[];
-    return run<Siswa[]>(supabase.from('v_nasabah').select('id,rekening_id,nama,no_rekening,saldo,nama_wali,kelas_nama').eq('kelas_id', kelasId).eq('status_rekening', 'aktif').gt('saldo', 0).order('urut'));
+    return run<Siswa[]>(supabase.from('v_nasabah').select('id,rekening_id,nama,no_rekening,saldo,nama_wali,kelas_nama,bebas_potongan').eq('kelas_id', kelasId).eq('status_rekening', 'aktif').gt('saldo', 0).order('urut'));
   }, [kelasId, hasil]);
 
   const rencana: Baris[] = useMemo(() => (siswa.data || [])
     .filter((x) => !lewati[x.rekening_id] && Number(x.saldo) - sisa > 0)
     .map((x) => {
       const nominal = Number(x.saldo) - sisa;
-      const potongan = hitungPotongan(nominal, p.potongan_persen, p.fitur.potongan);
+      const potongan = hitungPotongan(nominal, p.potongan_persen, p.fitur.potongan && !x.bebas_potongan);
       return { rekening_id: x.rekening_id, nama: x.nama, no_rekening: x.no_rekening, nominal, potongan, diterima: nominal - potongan };
     }), [siswa.data, lewati, sisa, p.potongan_persen, p.fitur.potongan]);
   const tot = rencana.reduce((a, b) => ({ n: a.n + b.nominal, p: a.p + b.potongan, d: a.d + b.diterima }), { n: 0, p: 0, d: 0 });

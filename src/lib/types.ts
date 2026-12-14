@@ -140,6 +140,8 @@ export interface Kelas {
   tahun_ajaran_id: string;
   wali_kelas: string | null;
   urutan: number;
+  /** kelas ini bebas potongan jasa pengelola */
+  bebas_potongan?: boolean;
 }
 
 /** Baris dari view v_nasabah */
@@ -148,6 +150,10 @@ export interface Nasabah {
   nis: string | null;
   /** kunci urut dari server (ikut pengaturan urutan_nasabah) */
   urut?: string;
+  /** 'ikut' = ikut aturan kelas, 'bebas' = selalu bebas, 'wajib' = selalu dipotong */
+  potongan_mode?: 'ikut' | 'bebas' | 'wajib';
+  /** hasil akhir: nasabah ini bebas potongan jasa */
+  bebas_potongan?: boolean;
   nama: string;
   panggilan: string | null;
   jk: 'L' | 'P' | null;

@@ -181,10 +181,12 @@ interface FormProps {
   onSaved: (r?: { no_rekening: string; pin_awal: string; nama: string; nasabah_id: string }) => void;
 }
 
-const KOSONG = { nis: '', nama: '', panggilan: '', jk: '', tempat_lahir: '', tgl_lahir: '', kelas_id: '', nama_wali: '', hp_wali: '', alamat: '', catatan: '', status: 'aktif' };
+const KOSONG = { nis: '', nama: '', panggilan: '', jk: '', tempat_lahir: '', tgl_lahir: '', kelas_id: '', nama_wali: '', hp_wali: '', alamat: '', catatan: '', status: 'aktif', potongan_mode: 'ikut' };
 
 export function NasabahForm({ open, onClose, kelas, edit, onSaved }: FormProps) {
   const [f, setF] = useState<Record<string, string>>(KOSONG);
+  const { sekolah: sekPot } = useAuth();
+  const potAktif = !!sekPot?.pengaturan.fitur.potongan;
   const [setoran, setSetoran] = useState(0);
   const [foto, setFoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -200,7 +202,7 @@ export function NasabahForm({ open, onClose, kelas, edit, onSaved }: FormProps) 
       setF({
         nis: edit.nis || '', nama: edit.nama, panggilan: edit.panggilan || '', jk: edit.jk || '', tempat_lahir: edit.tempat_lahir || '',
         tgl_lahir: edit.tgl_lahir || '', kelas_id: edit.kelas_id || '', nama_wali: edit.nama_wali || '', hp_wali: edit.hp_wali || '',
-        alamat: edit.alamat || '', catatan: edit.catatan || '', status: edit.status,
+        alamat: edit.alamat || '', catatan: edit.catatan || '', status: edit.status, potongan_mode: edit.potongan_mode || 'ikut',
       });
       urlPrivat(edit.foto_path).then(setPreview);
     } else {
@@ -237,11 +239,12 @@ export function NasabahForm({ open, onClose, kelas, edit, onSaved }: FormProps) 
       };
       if (foto_path) payload.foto_path = foto_path;
       if (edit) {
-        await run(supabase.from('nasabah').update({ ...payload, status: f.status }).eq('id', edit.id));
+        await run(supabase.from('nasabah').update({ ...payload, status: f.status, potongan_mode: f.potongan_mode || 'ikut' }).eq('id', edit.id));
         toast.success('Data nasabah diperbarui');
         onSaved();
       } else {
         const r = await rpc<{ no_rekening: string; pin_awal: string; nama: string; nasabah_id: string }>('fn_tambah_nasabah', { p_data: payload, p_setoran_awal: setoran });
+        if (f.potongan_mode && f.potongan_mode !== 'ikut' && r?.nasabah_id) await run(supabase.from('nasabah').update({ potongan_mode: f.potongan_mode }).eq('id', r.nasabah_id));
         toast.success('Nasabah & rekening berhasil dibuat');
         onSaved(r);
       }
@@ -304,6 +307,11 @@ export function NasabahForm({ open, onClose, kelas, edit, onSaved }: FormProps) 
             <Field label="Setoran awal (opsional)"><MoneyInput value={setoran} onChange={setSetoran} big={false} id="f-setoran" /></Field>
           )}
           <Field label="Catatan"><Input value={f.catatan} onChange={set('catatan')} /></Field>
+          {potAktif ? (
+            <Field label="Potongan jasa pengelola" hint={(() => { const k = kelas.find((x) => x.id === f.kelas_id); return k ? `Aturan kelas ${k.nama}: ${k.bebas_potongan ? 'bebas potongan' : 'dipotong'}` : undefined; })()}>
+              <Select value={f.potongan_mode || 'ikut'} onChange={set('potongan_mode')} id="f-potongan" options={[{ value: 'ikut', label: 'Ikut aturan kelas' }, { value: 'bebas', label: 'Selalu bebas potongan' }, { value: 'wajib', label: 'Selalu dipotong' }]} />
+            </Field>
+          ) : null}
         </div>
       </div>
     </Modal>

@@ -31,11 +31,11 @@ export interface RekapRow {
   jumlah_trx: number;
 }
 
-interface Opsi { periode: string; dari: string; sampai: string; pesan: string; w: number; h: number; urlPortal: string; potongan: boolean; persen: number; namaPot: string }
+interface Opsi { periode: string; dari: string; sampai: string; pesan: string; w: number; h: number; urlPortal: string; potongan: boolean; persen: number; namaPot: string; bebas: Set<string> }
 
 /** Potongan jasa pengelola bila seluruh saldo diambil saat pembagian */
-function potDari(o: Opsi, saldo: number): number {
-  return o.potongan ? hitungPotongan(Number(saldo), o.persen, true) : 0;
+function potDari(o: Opsi, r: { saldo_akhir: number; rekening_id: string }): number {
+  return o.potongan && !o.bebas.has(r.rekening_id) ? hitungPotongan(Number(r.saldo_akhir), o.persen, true) : 0;
 }
 
 function Amplop({ r, s, o }: { r: RekapRow; s: Sekolah; o: Opsi }) {
@@ -54,13 +54,13 @@ function Amplop({ r, s, o }: { r: RekapRow; s: Sekolah; o: Opsi }) {
         </div>
         <div className="amp-saldo-box" style={{ width: besar ? '62mm' : '52mm' }}>
           <div style={{ fontSize: '7pt', fontFamily: 'var(--font)' }}>No. Rek <b style={{ fontFamily: 'monospace' }}>{r.no_rekening}</b></div>
-          {potDari(o, r.saldo_akhir) > 0 ? (
+          {potDari(o, r) > 0 ? (
             <div className="amp-potongan">
               <div className="amp-per">Per {tanggal(o.sampai)}</div>
               <div><span>Saldo tabungan</span><span>{rupiah(r.saldo_akhir)}</span></div>
-              <div><span>{o.namaPot} {fmtPersen(o.persen)}</span><span>- {rupiah(potDari(o, r.saldo_akhir))}</span></div>
+              <div><span>{o.namaPot} {fmtPersen(o.persen)}</span><span>- {rupiah(potDari(o, r))}</span></div>
               <div className="amp-terima-lbl">Uang yang diterima</div>
-              <div className="amp-saldo">{rupiah(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))}</div>
+              <div className="amp-saldo">{rupiah(Number(r.saldo_akhir) - potDari(o, r))}</div>
             </div>
           ) : (
             <>
@@ -100,15 +100,15 @@ function Rincian({ r, s, o, bulanan }: { r: RekapRow; s: Sekolah; o: Opsi; bulan
         </tbody>
         <tfoot>
           <tr><td>SALDO AKHIR ({tanggal(o.sampai)})</td><td className="num">{rupiah(r.saldo_akhir)}</td></tr>
-          {potDari(o, r.saldo_akhir) > 0 ? (
+          {potDari(o, r) > 0 ? (
             <>
-              <tr><td style={{ fontWeight: 400 }}>{o.namaPot} {fmtPersen(o.persen)}</td><td className="num" style={{ fontWeight: 400 }}>- {rupiah(potDari(o, r.saldo_akhir))}</td></tr>
-              <tr><td>DITERIMA</td><td className="num">{rupiah(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))}</td></tr>
+              <tr><td style={{ fontWeight: 400 }}>{o.namaPot} {fmtPersen(o.persen)}</td><td className="num" style={{ fontWeight: 400 }}>- {rupiah(potDari(o, r))}</td></tr>
+              <tr><td>DITERIMA</td><td className="num">{rupiah(Number(r.saldo_akhir) - potDari(o, r))}</td></tr>
             </>
           ) : null}
         </tfoot>
       </table>
-      <div style={{ fontSize: '8pt', fontStyle: 'italic', margin: '1.5mm 0 3mm' }}>Terbilang: {terbilang(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))}</div>
+      <div style={{ fontSize: '8pt', fontStyle: 'italic', margin: '1.5mm 0 3mm' }}>Terbilang: {terbilang(Number(r.saldo_akhir) - potDari(o, r))}</div>
       {bulanan.length ? (
         <table className="ptable">
           <thead><tr><th>Bulan</th><th className="num">Setoran</th><th className="num">Penarikan</th></tr></thead>
@@ -128,11 +128,11 @@ function Label({ r, s, kecil, o }: { r: RekapRow; s: Sekolah; kecil: boolean; o:
         <div style={{ fontSize: '6.5pt', color: '#1d4489', fontWeight: 700 }}>{s.nama}</div>
         <div style={{ fontWeight: 800, fontSize: kecil ? '8.5pt' : '10pt', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.nama}</div>
         <div style={{ fontSize: '7pt' }}>{r.kelas_nama || '-'} · {r.no_rekening}</div>
-        {potDari(o, r.saldo_akhir) > 0 ? (
+        {potDari(o, r) > 0 ? (
           <>
-            <div style={{ fontSize: '6.5pt', marginTop: '0.5mm' }}>Saldo {rupiah(r.saldo_akhir)} · jasa - {rupiah(potDari(o, r.saldo_akhir))}</div>
+            <div style={{ fontSize: '6.5pt', marginTop: '0.5mm' }}>Saldo {rupiah(r.saldo_akhir)} · jasa - {rupiah(potDari(o, r))}</div>
             <div style={{ fontSize: '6.5pt', fontWeight: 700 }}>Diterima</div>
-            <div style={{ fontWeight: 800, fontSize: kecil ? '10pt' : '12pt', lineHeight: 1.1 }}>{rupiah(Number(r.saldo_akhir) - potDari(o, r.saldo_akhir))}</div>
+            <div style={{ fontWeight: 800, fontSize: kecil ? '10pt' : '12pt', lineHeight: 1.1 }}>{rupiah(Number(r.saldo_akhir) - potDari(o, r))}</div>
           </>
         ) : <div style={{ fontWeight: 800, fontSize: kecil ? '9pt' : '11pt', marginTop: '1mm' }}>{rupiah(r.saldo_akhir)}</div>}
       </div>
@@ -158,6 +158,9 @@ export function AmplopPage() {
   const [labelKecil, setLabelKecil] = useState(false);
   const potAktif = !!p.fitur.potongan && Number(p.potongan_persen) > 0;
   const [tampilPot, setTampilPot] = useState(true);
+  // Rekening yang bebas potongan (aturan kelas / pengecualian nasabah)
+  const bebasPot = useData(async () => (potAktif ? (await ambilSemua<{ rekening_id: string }>((a, b) => supabase.from('v_nasabah').select('rekening_id').eq('bebas_potongan', true).range(a, b))).map((x) => x.rekening_id) : []), [potAktif]);
+  const setBebas = useMemo(() => new Set(bebasPot.data || []), [bebasPot.data]);
   const [pilih, setPilih] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -174,7 +177,7 @@ export function AmplopPage() {
   const ukr = UKURAN_AMPLOP[ukuran] || UKURAN_AMPLOP.DL;
   const w = ukuran === 'KUSTOM' ? Number(kw) || 220 : ukr.w;
   const h = ukuran === 'KUSTOM' ? Number(kh) || 110 : ukr.h;
-  const opsi: Opsi = { periode, dari, sampai, pesan, w, h, urlPortal: p.url_portal, potongan: potAktif && tampilPot, persen: Number(p.potongan_persen) || 0, namaPot: p.potongan_nama || 'Jasa pengelola' };
+  const opsi: Opsi = { periode, dari, sampai, pesan, w, h, urlPortal: p.url_portal, potongan: potAktif && tampilPot, persen: Number(p.potongan_persen) || 0, namaPot: p.potongan_nama || 'Jasa pengelola', bebas: setBebas };
 
   const cetakAmplop = () =>
     cetak(<>{terpilih.map((r, i) => <div key={r.nasabah_id} className={i < terpilih.length - 1 ? 'page-break' : ''}><Amplop r={r} s={sekolah} o={opsi} /></div>)}</>, { size: `${w}mm ${h}mm`, margin: '0', title: 'Amplop-Tabungan' });
@@ -240,13 +243,13 @@ export function AmplopPage() {
               {rows.map((r, i) => (
                 <tr key={r.nasabah_id} style={{ height: '10mm' }}>
                   <td style={{ textAlign: 'center' }}>{i + 1}</td><td>{r.nama}</td><td>{r.no_rekening}</td><td className="num">{rupiah(r.saldo_akhir)}</td>
-                  {opsi.potongan ? <><td className="num">{rupiah(potDari(opsi, r.saldo_akhir))}</td><td className="num" style={{ fontWeight: 700 }}>{rupiah(Number(r.saldo_akhir) - potDari(opsi, r.saldo_akhir))}</td></> : null}
+                  {opsi.potongan ? <><td className="num">{rupiah(potDari(opsi, r))}</td><td className="num" style={{ fontWeight: 700 }}>{rupiah(Number(r.saldo_akhir) - potDari(opsi, r))}</td></> : null}
                   <td style={{ width: '25mm', verticalAlign: 'top', fontSize: '7pt' }}>{i % 2 === 0 ? `${i + 1}.` : ''}</td>
                   <td style={{ width: '25mm', verticalAlign: 'top', fontSize: '7pt' }}>{i % 2 === 1 ? `${i + 1}.` : ''}</td>
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr><td colSpan={3}>JUMLAH ({rows.length} siswa)</td><td className="num">{rupiah(rows.reduce((a, r) => a + Number(r.saldo_akhir), 0))}</td>{opsi.potongan ? <><td className="num">{rupiah(rows.reduce((a, r) => a + potDari(opsi, r.saldo_akhir), 0))}</td><td className="num">{rupiah(rows.reduce((a, r) => a + Number(r.saldo_akhir) - potDari(opsi, r.saldo_akhir), 0))}</td></> : null}<td colSpan={2} /></tr></tfoot>
+            <tfoot><tr><td colSpan={3}>JUMLAH ({rows.length} siswa)</td><td className="num">{rupiah(rows.reduce((a, r) => a + Number(r.saldo_akhir), 0))}</td>{opsi.potongan ? <><td className="num">{rupiah(rows.reduce((a, r) => a + potDari(opsi, r), 0))}</td><td className="num">{rupiah(rows.reduce((a, r) => a + Number(r.saldo_akhir) - potDari(opsi, r), 0))}</td></> : null}<td colSpan={2} /></tr></tfoot>
           </table>
           <TtdRow kota={sekolah.kota} tanggal={tanggal(new Date())} items={[{ jabatan: 'Wali Kelas', nama: kelas.data?.find((x) => x.nama === k)?.wali_kelas }, { jabatan: 'Petugas', nama: profile?.nama }]} />
         </div>

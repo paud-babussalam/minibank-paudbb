@@ -154,7 +154,7 @@ export function FormTransaksi({ nasabah, mode, onMode, onDone, onBaru, showMutas
     );
   }
 
-  const potPrev = mode === 'tarik' ? hitungPotongan(nominal, p.potongan_persen, p.fitur.potongan) : 0;
+  const potPrev = mode === 'tarik' ? hitungPotongan(nominal, p.potongan_persen, p.fitur.potongan && !nasabah.bebas_potongan) : 0;
   const bisa = nasabah.status_rekening === 'aktif' && (mode === 'tarik' || nasabah.status === 'aktif');
   return (
     <div className="stack">
@@ -182,6 +182,9 @@ export function FormTransaksi({ nasabah, mode, onMode, onDone, onBaru, showMutas
             <Field label="Tanggal uang diterima" hint={tgl !== hariIni ? 'Setoran dicatat untuk tanggal ini (uang dititipkan sebelumnya).' : 'Ubah bila uang dititipkan pada hari sebelumnya.'}>
               <Input type="date" value={tgl} onChange={(v) => setTgl(v || hariIni)} min={tambahHari(hariIni, -p.maks_hari_mundur)} max={hariIni} id="tgl-terima" />
             </Field>
+          ) : null}
+          {mode === 'tarik' && p.fitur.potongan && nasabah.bebas_potongan ? (
+            <div className="xs muted" id="info-bebas-potongan">Nasabah ini <b>bebas {p.potongan_nama.toLowerCase()}</b>, uang diterima utuh.</div>
           ) : null}
           {mode === 'tarik' && potPrev > 0 ? (
             <div className="potongan-info" id="info-potongan">

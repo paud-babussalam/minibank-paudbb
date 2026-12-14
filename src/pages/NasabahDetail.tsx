@@ -140,6 +140,7 @@ export function NasabahDetailPage({ id }: { id: string }) {
                   <Badge tone={statusTone(d.status)}>{STATUS_NASABAH_LABEL[d.status]}</Badge>
                   {!rekAktif ? <Badge tone="red">Rekening ditutup</Badge> : null}
                   {d.pin_harus_ganti ? <Badge tone="gold">PIN belum diganti</Badge> : null}
+                  {d.bebas_potongan && sekolah?.pengaturan.fitur.potongan ? <Badge tone="sky">Bebas potongan</Badge> : null}
                 </div>
               </div>
             </div>
